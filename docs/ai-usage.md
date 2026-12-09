@@ -1,7 +1,7 @@
 # AI Usage Log
 
 As required by the course rules, this log lists which AI tools were used and for what.
-The authors review every change and are responsible for the whole solution.
+The author reviews every change and is responsible for the whole solution.
 
 | Date | Tool | Purpose | Result / files |
 |---|---|---|---|
