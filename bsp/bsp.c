@@ -3,8 +3,6 @@
  */
 #include "bsp.h"
 
-#include <stdio.h>
-
 /* ---- UART ---- */
 
 void uart_init(void) {
@@ -66,13 +64,4 @@ void bsp_poweroff(int code) {
 	else
 		REG32(TEST_FINISHER_BASE) = ((uint32_t)code << 16) | TEST_FINISHER_FAIL;
 	for (;;) __asm__ volatile("wfi");
-}
-
-/* ---- fatal trap handler (called from crt0.S) ---- */
-
-void bsp_trap_handler(uintptr_t mcause, uintptr_t mepc, uintptr_t mtval, uintptr_t *frame) {
-	(void)frame;
-	printf("\n*** TRAP: mcause=0x%lx mepc=0x%lx mtval=0x%lx\n", (unsigned long)mcause, (unsigned long)mepc,
-	       (unsigned long)mtval);
-	bsp_poweroff(1);
 }

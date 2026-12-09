@@ -57,19 +57,19 @@ docs/                proposal, AI usage log, measurement results
   (see [docs/milestones.md](docs/milestones.md#m1--bare-metal-bring-up-2026-12-09))
 
 ### Phase 2 – Platform layer for quakegeneric
-- [ ] `QG_Init/QG_DrawFrame/QG_SetPalette/QG_GetKey/QG_GetMouseMove/QG_Quit`
-- [ ] 8-bit palette → RGB565 conversion, 320×240 → 640×480 scaling (centred on 800×480)
-- [ ] Linux keycode → Quake key mapping, pointer → relative mouse movement
-- [ ] `Sys_FloatTime` from CLINT `mtime`
-- [ ] File I/O: `pak0.pak` served from MRAM (`--mram-root-image`), read-only, zero-copy
+- [x] `QG_Init/QG_DrawFrame/QG_SetPalette/QG_GetKey/QG_GetMouseMove/QG_Quit` (`apps/quake/qg_vp.c`)
+- [x] 8-bit palette → RGB565 conversion, 320×240 → 640×480 scaling (centred on 800×480)
+- [x] Linux keycode → Quake key mapping, pointer → relative mouse movement
+- [x] `Sys_FloatTime` from CLINT `mtime` (`apps/quake/sys_vp.c`)
+- [x] File I/O: QVFS image in MRAM (`scripts/mkimage.py`, `bsp/mramfs.c`), writable RAM files, `quake.args` command line
 
 ### Phase 3 – Engine bring-up
-- [ ] Build quakegeneric for RV32IMAFDC, fix toolchain/newlib issues
-- [ ] Reach the main menu, start `demo1`, playable via VNC
-- [ ] Game data: shareware `pak0.pak` (and/or LibreQuake)
+- [x] Build quakegeneric for RV32IMAFDC, fix toolchain/newlib issues (misaligned access emulation in `bsp/trap.c`)
+- [x] Reach the main menu, start `demo1`, playable via VNC
+- [x] Game data: shareware `pak0.pak` and full version (`pak0.pak` + `pak1.pak`)
 
 ### Phase 4 – Measurement
-- [ ] Automated `timedemo demo1` runs, results parsed from UART
+- [x] Automated `timedemo demo1` runs, results parsed from UART (`scripts/timedemo.py`)
 - [ ] Matrix over VP++ options (DMI, DBBCache, LSCache, quantum) and resolutions
 - [ ] Report simulated FPS, wall-clock FPS, MIPS
 
@@ -82,9 +82,28 @@ docs/                proposal, AI usage log, measurement results
 - [ ] RVV-optimised blit / palette conversion and/or a SystemC/TLM accelerator with a plausible timing model
 - [ ] Before/after measurements
 
+### Phase 7 – Optional audio (sound effects + CD music)
+The VP has no audio device, and VNC carries no sound, so this phase adds one.
+
+- [ ] **PCM audio peripheral** (SystemC/TLM): sample ring buffer, sample-rate/format registers,
+      play-position register, optional IRQ. Host backends:
+  - WAV file written in **simulated time** (deterministic; always correct despite the slow simulation)
+  - optional live output (SDL/PulseAudio), expected to stutter because the simulation is slower than real time
+- [ ] Guest sound driver (`SNDDMA_Init/SNDDMA_GetDMAPos/SNDDMA_Submit/SNDDMA_Shutdown`); Quake's own
+      mixer (`snd_dma.c`/`snd_mix.c`) does the rest. Sound effects come from the PAK files.
+- [ ] Measure the mixing cost (share of frame time at 11 kHz / 22 kHz)
+- [ ] **CD audio, variant A (preferred): "CD drive" peripheral**: the guest sends only commands
+      (play track N, loop, stop, pause/resume, volume) via `cd_*.c`; the device streams raw PCM
+      straight from the host BIN/CUE image (GOG `game.gog`/`game.cue`, mission packs `gamea`/`gamed`)
+      like a real drive's analogue output. No guest CPU cost, no MRAM space needed.
+- [ ] CD audio, variant B (comparison): `scripts/mkimage.py` cuts the tracks out using the cue offsets,
+      downsamples them (e.g. 11 kHz mono) into the MRAM image, and the guest mixes them like modern source ports.
+      Space: the raw CD audio is ~600 MB, while RV32 MRAM is 64 MiB with ~50 MB already used by `PAK0`+`PAK1`,
+      so variant B is realistic only on RV64 (512 MiB) or with heavy downsampling.
+- [ ] Ripped audio and disc images are never committed (same rule as the PAK files)
+
 ### Stretch goals
 - RV64 support (64-bit clean engine) on `linux64-sc-vp`
-- Sound (no audio device on the VP; out of scope unless one is added)
 
 ## Toolchain
 

@@ -1,0 +1,1 @@
+{"label": "shareware-fast", "game": "shareware", "demo": "demo1", "xlen": "32", "vp_opts": "--use-dmi --use-dbbcache --use-lscache", "frames": 969, "sim_seconds": 320.8, "sim_fps": 3.0, "wall_seconds_total": 329.5, "wall_seconds_demo": 328.19, "wall_fps": 2.953, "minstr_per_frame": 4.9, "mcycles_per_frame": 9.95, "blit_share_of_sim_time": 0.118, "mips_wall": 13.4}

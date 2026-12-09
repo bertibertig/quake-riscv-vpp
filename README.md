@@ -9,8 +9,8 @@ See [plan.md](plan.md) for the project plan and [docs/proposal.md](docs/proposal
 
 ## Status
 
-Phase 1 done: bare-metal bring-up (UART, framebuffer, input) works on `linux32-sc-vp`.
-Quake does not run yet. Progress and screenshots: [docs/milestones.md](docs/milestones.md).
+Quake runs bare-metal on `linux32-sc-vp` (shareware and full version) and is playable via VNC,
+at about 3 frames per second. Progress, screenshots and measurements: [docs/milestones.md](docs/milestones.md).
 
 ## Requirements
 
@@ -28,7 +28,14 @@ git clone --recursive <this repo>
 make vp            # build RISC-V VP++ (takes a while)
 make hello         # build the bare-metal test program (RV32)
 make run-hello     # run it; then connect: vncviewer localhost:5900
+make quake         # build Quake
+make run-quake     # run the shareware (GAME=full for the full version), VNC on port 5900
+scripts/timedemo.py --game shareware   # benchmark: timedemo demo1
 ```
+
+Game data paths default to `~/Games/Quake-Shareware/ID1` and `~/Games/Heroic/Quake/Id1`
+(override with `QUAKE_SHAREWARE=...` / `QUAKE_FULL=...`). The data is packed into an image under
+`build/data/`; the original files are never modified and never committed.
 
 Exit the VP with `Ctrl-a` followed by `Ctrl-x`.
 
@@ -38,6 +45,7 @@ Exit the VP with `Ctrl-a` followed by `Ctrl-x`.
 |---|---|
 | `bsp/` | bare-metal board support: startup code, linker script, drivers, newlib syscalls |
 | `apps/hello/` | Phase 1 test program (UART, framebuffer test pattern, input echo) |
+| `apps/quake/` | quakegeneric platform layer (`qg_vp.c`) and system driver (`sys_vp.c`) |
 | `scripts/` | build/run helpers |
 | `third_party/` | submodules: RISC-V VP++, quakegeneric |
 | `docs/` | proposal, AI usage log, results |

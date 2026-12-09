@@ -54,20 +54,46 @@ LDFLAGS    = $(ARCHFLAGS) -nostartfiles -nostdlib -T bsp/link.ld -Wl,--gc-sectio
              -Wl,-Map=$@.map
 LDLIBS    := -Wl,--start-group -lc -lm -lgcc -Wl,--end-group
 
-BSP_SRCS  := bsp/crt0.S bsp/bsp.c bsp/syscalls.c
+BSP_SRCS  := bsp/crt0.S bsp/bsp.c bsp/syscalls.c bsp/mramfs.c bsp/trap.c
 BSP_OBJS  := $(patsubst %,$(BUILD)/%.o,$(BSP_SRCS))
 
 HELLO_OBJS := $(BUILD)/apps/hello/main.c.o
 
-.PHONY: all hello vp run-hello clean disasm-hello
+# ---- Quake (quakegeneric engine + our platform layer) ----
+QG_DIR    := third_party/quakegeneric/source
+# engine objects as listed in quakegeneric's makefile, without sys_null (replaced by apps/quake/sys_vp.c)
+QG_ENGINE := $(filter-out sys_null.o,$(shell sed -n '/^OBJS =/,/^$$/p' $(QG_DIR)/makefile \
+               | tr -d '\\' | tr ' \t' '\n\n' | grep 'OBJEXT' | sed 's/$$(OBJEXT)/.o/'))
+QG_SRCS   := $(patsubst %.o,$(QG_DIR)/%.c,$(QG_ENGINE))
+QUAKE_SRCS := apps/quake/qg_vp.c apps/quake/sys_vp.c
+QUAKE_OBJS := $(patsubst %,$(BUILD)/%.o,$(QG_SRCS) $(QUAKE_SRCS))
+# legacy code: no strict aliasing, common symbols, no warnings for the engine itself
+QUAKE_CFLAGS := $(ARCHFLAGS) -O2 -g -std=gnu99 -fno-strict-aliasing -fcommon -ffunction-sections \
+                -fdata-sections -Ibsp -I$(QG_DIR)
 
-all: hello
+.PHONY: all hello quake vp run-hello run-quake clean disasm-hello data-shareware data-full
+
+all: hello quake
 
 hello: $(BUILD)/hello.elf
 
 $(BUILD)/hello.elf: $(BSP_OBJS) $(HELLO_OBJS) bsp/link.ld
 	$(CC) $(LDFLAGS) -o $@ $(BSP_OBJS) $(HELLO_OBJS) $(LDLIBS)
 	$(SIZE) $@
+
+quake: $(BUILD)/quake.elf
+
+$(BUILD)/quake.elf: $(BSP_OBJS) $(QUAKE_OBJS) bsp/link.ld
+	$(CC) $(LDFLAGS) -o $@ $(BSP_OBJS) $(QUAKE_OBJS) $(LDLIBS)
+	$(SIZE) $@
+
+$(BUILD)/$(QG_DIR)/%.c.o: $(QG_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(QUAKE_CFLAGS) -w -MMD -c -o $@ $<
+
+$(BUILD)/apps/quake/%.c.o: apps/quake/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(QUAKE_CFLAGS) -Wall -MMD -c -o $@ $<
 
 $(BUILD)/%.c.o: %.c
 	@mkdir -p $(dir $@)
@@ -85,6 +111,32 @@ vp:
 
 run-hello: $(BUILD)/hello.elf
 	scripts/run-vp.sh --xlen $(XLEN) $<
+
+# ---- game data images (QVFS, mapped into the MRAM) ----
+# Paths to the original game files; override on the command line if needed.
+QUAKE_SHAREWARE ?= $(HOME)/Games/Quake-Shareware/ID1
+QUAKE_FULL      ?= $(HOME)/Games/Heroic/Quake/Id1
+# extra command line for Quake (stored as quake.args in the image)
+QUAKE_ARGS      ?=
+
+data-shareware: build/data/shareware.img
+data-full: build/data/full.img
+
+build/data/shareware.img: scripts/mkimage.py
+	@mkdir -p $(dir $@)
+	scripts/mkimage.py $@ id1/pak0.pak=$(QUAKE_SHAREWARE)/PAK0.PAK 'quake.args=@$(QUAKE_ARGS)'
+
+build/data/full.img: scripts/mkimage.py
+	@mkdir -p $(dir $@)
+	scripts/mkimage.py $@ id1/pak0.pak=$(QUAKE_FULL)/PAK0.PAK id1/pak1.pak=$(QUAKE_FULL)/PAK1.PAK \
+		'quake.args=@$(QUAKE_ARGS)'
+
+# GAME=shareware|full ; the image is always regenerated (the VP modifies it)
+GAME ?= shareware
+run-quake: $(BUILD)/quake.elf
+	@rm -f build/data/$(GAME).img
+	$(MAKE) --no-print-directory build/data/$(GAME).img QUAKE_ARGS='$(QUAKE_ARGS)'
+	scripts/run-vp.sh --xlen $(XLEN) --fast --mram build/data/$(GAME).img $<
 
 clean:
 	rm -rf build

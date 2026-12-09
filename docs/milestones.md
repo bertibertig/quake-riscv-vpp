@@ -9,10 +9,10 @@ Screenshots of the VP framebuffer are taken with `scripts/vnc-screenshot.py` whi
 |---|---|---|---|---|
 | M0 | Project setup, plan, proposal | 1 | done | 2026-12-09 |
 | M1 | Bare-metal hello world on `linux32-sc-vp` (UART, framebuffer test pattern, input echo) | 1 | done | 2026-12-09 |
-| M2 | quakegeneric builds for RV32 bare-metal | 2 | open | |
-| M3 | Quake console / main menu visible on the VNC framebuffer | 2–3 | open | |
-| M4 | `demo1` plays; playable via VNC keyboard/mouse | 3 | open | |
-| M5 | First `timedemo demo1` results (simulated FPS, wall-clock FPS, MIPS) | 4 | open | |
+| M2 | quakegeneric builds for RV32 bare-metal | 2 | done | 2026-12-09 |
+| M3 | Quake console / main menu visible on the VNC framebuffer | 2–3 | done | 2026-12-09 |
+| M4 | `demo1` plays; playable via VNC keyboard/mouse | 3 | done | 2026-12-09 |
+| M5 | First `timedemo demo1` results (simulated FPS, wall-clock FPS, MIPS) | 4 | done | 2026-12-09 |
 | M6 | Measurement matrix over VP++ simulation options | 4 | open | |
 | M7 | Hotspot profile and analysis | 5 | open | |
 | M8 | (optional) Acceleration implemented and measured | 6 | open | |
@@ -64,3 +64,73 @@ source of the latency (bus vs. device annotation) still has to be checked in the
 - The linux VPs require `--dtb-file`; bare-metal programs ignore it → `run-vp.sh` passes a placeholder.
 - The Arch toolchain has no `rv32imafdc/ilp32d` newlib → `ilp32f` is used automatically
   (the course toolchain provides `ilp32d`).
+
+## M2 – quakegeneric builds bare-metal (2026-12-09)
+
+- Engine: all quakegeneric sources except `sys_null.c`, built with `-O2 -fno-strict-aliasing -fcommon`
+  for RV32IMAFDC (`ilp32f` with the Arch toolchain). Size: ~355 KB code, ~11 KB data.
+- Platform layer [`apps/quake/qg_vp.c`](../apps/quake/qg_vp.c):
+  - video: the 8-bit 320×240 frame is converted with a 256-entry RGB565 table. Each table entry holds the
+    colour twice, so **one 32-bit store writes two horizontally scaled pixels**. Every row is written twice,
+    giving 2× scaling to 640×480, centred on the 800×480 framebuffer.
+  - input: Linux key codes → Quake keys; absolute VNC pointer → relative mouse motion; buttons and wheel.
+  - `main`: 32 MiB hunk (override with `-mem`), command line from `quake.args` in the image.
+- [`apps/quake/sys_vp.c`](../apps/quake/sys_vp.c): based on `sys_null.c`, with `Sys_FloatTime` from CLINT `mtime`.
+- Game data: [`scripts/mkimage.py`](../scripts/mkimage.py) packs files into a simple image ("QVFS":
+  header + file table + 64-byte aligned data), which is mapped into the MRAM at `0x40000000`.
+  [`bsp/mramfs.c`](../bsp/mramfs.c) serves it through the newlib syscalls (`fopen`/`fread`/...),
+  with case-insensitive names. Files opened for writing (e.g. `config.cfg`) live in RAM.
+  Note: VP++ resizes the MRAM file and writes into it, so only generated images are used, never the original PAKs.
+
+## M3 – First frames: console, main menu, demo (2026-12-09)
+
+**Problem:** the first run crashed with `mcause=6` (store address misaligned) in newlib's `strcpy`.
+The Arch newlib copies word-wise even if the destination is not aligned. RISC-V allows the execution
+environment to trap misaligned accesses, and VP++ does.
+
+**Solution:** [`bsp/trap.c`](../bsp/trap.c) now emulates misaligned integer and FP loads/stores, including all
+compressed forms, byte by byte, like OpenSBI does on real hardware. The new trap entry in `crt0.S` saves
+and restores all registers. The handler counts the emulated accesses: in `demo1` there were
+**138 misaligned loads and 1 store**, all during start-up, so they do not matter for the frame rate.
+
+Verified via VNC: `demo1` renders correctly, ESC opens the main menu.
+
+![demo1 (shareware)](screenshots/m3-demo1-shareware.png)
+![main menu](screenshots/m3-main-menu.png)
+
+## M4 – Playable via VNC; shareware and full version (2026-12-09)
+
+- Keyboard input via VNC: Enter/Enter starts a new game on `start`, arrow keys move the player.
+- Full version (GOG, `PAK0.PAK` + `PAK1.PAK`, 53 MB image): "Playing registered version", `+map e2m1` loads
+  a map that exists only in `pak1.pak`.
+- The shareware `PAK0.PAK` is byte-identical to the GOG `PAK0.PAK` (both v1.06, MD5 `5906e599…`).
+
+| Start map (shareware), after moving forward | E2M1 (full version only) |
+|---|---|
+| ![start map](screenshots/m4-start-map-moved.png) | ![e2m1](screenshots/m4-full-e2m1.png) |
+
+## M5 – First benchmark: `timedemo demo1` (2026-12-09)
+
+Command: `scripts/timedemo.py --game shareware` (VP options `--use-dmi --use-dbbcache --use-lscache`,
+RV32, quantum default). Host: 8 threads, Garuda Linux. Raw data: [results/timedemo.jsonl](results/timedemo.jsonl).
+
+| Metric | Value |
+|---|---|
+| Frames | 969 |
+| **Simulated** time / FPS | 320.8 s / **3.0 FPS** |
+| **Wall-clock** time / FPS | 328.2 s / **2.95 FPS** |
+| Instructions per frame | 4.9 M |
+| Cycles per frame (`mcycle`) | 9.95 M (CPI ≈ 2.0) |
+| Share of simulated time in the framebuffer blit | 11.8 % |
+| Simulation speed | 13.4 MIPS |
+
+**Observations, to be analysed in Phase 4/5:**
+
+1. Core cycles explain only ~100 ms per frame at 100 MHz, but one frame takes ~331 ms of simulated time.
+   The rest must come from memory/peripheral access latency annotated by the TLM models
+   (RAM, MRAM, CLINT, framebuffer). This has to be broken down.
+2. The blit is only ~12 % of the frame time here (~42 ms per frame for 153,600 32-bit stores),
+   which is less than the M1 micro-benchmark suggested. The M1 measurement must be re-checked.
+3. The simulation runs at only 13.4 MIPS, far below the up to 443 MIPS reported for FastISS.
+   Possible causes: frequent TLM accesses outside the DMI path (framebuffer, `mtime` reads, MRAM),
+   or the TLM quantum. The option matrix in Phase 4 should show this.

@@ -1,15 +1,17 @@
 /*
  * Minimal newlib system call layer for bare-metal operation.
- * stdout/stderr go to UART0. File access is added in Phase 2 (MRAM-backed).
+ * stdout/stderr go to UART0, other files are served by mramfs (MRAM image + RAM files).
  */
 #include <errno.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/times.h>
 
 #include "bsp.h"
+#include "mramfs.h"
 
 #undef errno
 extern int errno;
@@ -30,10 +32,7 @@ void *_sbrk(ptrdiff_t incr) {
 }
 
 int _write(int fd, const char *buf, int len) {
-	if (fd != 1 && fd != 2) {
-		errno = EBADF;
-		return -1;
-	}
+	if (fd != 1 && fd != 2) return mramfs_write(fd, buf, (size_t)len);
 	for (int i = 0; i < len; i++) {
 		if (buf[i] == '\n') uart_putc('\r');
 		uart_putc(buf[i]);
@@ -42,10 +41,7 @@ int _write(int fd, const char *buf, int len) {
 }
 
 int _read(int fd, char *buf, int len) {
-	if (fd != 0) {
-		errno = EBADF;
-		return -1;
-	}
+	if (fd != 0) return mramfs_read(fd, buf, (size_t)len);
 	int n = 0;
 	while (n < len) {
 		int c = uart_getc();
@@ -56,29 +52,49 @@ int _read(int fd, char *buf, int len) {
 }
 
 int _open(const char *path, int flags, int mode) {
-	(void)path;
-	(void)flags;
 	(void)mode;
-	errno = ENOENT;
-	return -1;
+	return mramfs_open(path, flags);
 }
 
 int _close(int fd) {
-	(void)fd;
-	return -1;
+	if (fd <= 2) return 0;
+	return mramfs_close(fd);
 }
 
 int _lseek(int fd, int offset, int whence) {
-	(void)fd;
-	(void)offset;
-	(void)whence;
-	return 0;
+	if (fd <= 2) return 0;
+	return (int)mramfs_lseek(fd, offset, whence);
 }
 
 int _fstat(int fd, struct stat *st) {
-	(void)fd;
-	st->st_mode = S_IFCHR;
+	memset(st, 0, sizeof(*st));
+	if (fd <= 2) {
+		st->st_mode = S_IFCHR;
+		return 0;
+	}
+	long size = mramfs_size(fd);
+	if (size < 0) {
+		errno = EBADF;
+		return -1;
+	}
+	st->st_mode = S_IFREG;
+	st->st_size = size;
+	st->st_blksize = 4096;
 	return 0;
+}
+
+int _stat(const char *path, struct stat *st) {
+	int fd = mramfs_open(path, 0);
+	if (fd < 0) return -1;
+	int r = _fstat(fd, st);
+	mramfs_close(fd);
+	return r;
+}
+
+int _unlink(const char *path) {
+	(void)path;
+	errno = ENOENT;
+	return -1;
 }
 
 int _isatty(int fd) { return fd <= 2; }
