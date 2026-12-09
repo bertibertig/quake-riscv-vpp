@@ -65,9 +65,9 @@ Start with `make run-quake QUANTUM=100000 QUAKE_ARGS='...'` (needs the patched V
 
 ## Tools
 
-- [ ] `scripts/playtest.sh` starts the shareware with `-qgblit -qgsurf -qgres 400x240` and opens the VNC viewer by itself; after `Ctrl-a`, `Ctrl-x` the viewer closes too — not committed yet
-- [ ] `scripts/playtest.sh --full --map e2m1 --res 640x480` starts the full version directly in E2M1 at 640×480 — not committed yet
-- [ ] `scripts/playtest.sh` refuses to start while another VP is listening on port 5900; `--port 5901` runs a second VP next to it — not committed yet
+- [ ] `scripts/playtest.sh` starts the shareware with `-qgblit -qgsurf -qgres 400x240` and opens the VNC viewer by itself; after `Ctrl-a`, `Ctrl-x` the viewer closes too — `02467e8`
+- [ ] `scripts/playtest.sh --full --map e2m1 --res 640x480` starts the full version directly in E2M1 at 640×480 — `02467e8`
+- [ ] `scripts/playtest.sh` refuses to start while another VP is listening on port 5900; `--port 5901` runs a second VP next to it — `02467e8`
 
 - [ ] `scripts/profile-run.sh` prints a hotspot table; total simulated time ≈ the M6 value (95.7 s for `demo1` at 10 ns quantum) — `b36a6da`
 - [ ] `scripts/vnc-record.py` records a WebM; with and without a running recording the wall-clock FPS of a timedemo is the same within measurement noise — `317c125`
