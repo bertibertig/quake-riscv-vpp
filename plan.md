@@ -50,10 +50,11 @@ docs/                proposal, AI usage log, measurement results
 
 ### Phase 1 – Environment & bare-metal bring-up
 - [x] Repository, submodules (VP++, quakegeneric), plan, proposal
-- [ ] Build RISC-V VP++ (`RELEASE_BUILD=ON make vps`)
-- [ ] Bare-metal BSP: `crt0.S`, linker script, trap handler, newlib syscall stubs, UART console
-- [ ] `apps/hello`: "Hello" on UART, RGB565 test pattern on the framebuffer, keyboard/pointer echo, clean exit via test finisher
-- [ ] Verify via VNC viewer; first data point: time to fill one full frame (simulated and wall-clock)
+- [x] Build RISC-V VP++ (`RELEASE_BUILD=ON make vps`)
+- [x] Bare-metal BSP: `crt0.S`, linker script, trap handler, newlib syscall stubs, UART console
+- [x] `apps/hello`: "Hello" on UART, RGB565 test pattern on the framebuffer, keyboard/pointer echo, clean exit via test finisher
+- [x] Verify via VNC (automated: `scripts/vnc-screenshot.py`); first data point: time to fill one full frame
+  (see [docs/milestones.md](docs/milestones.md#m1--bare-metal-bring-up-2026-12-09))
 
 ### Phase 2 – Platform layer for quakegeneric
 - [ ] `QG_Init/QG_DrawFrame/QG_SetPalette/QG_GetKey/QG_GetMouseMove/QG_Quit`

@@ -10,7 +10,9 @@ jobs:
     container: archlinux:latest
     strategy:
       matrix:
-        xlen: [32, 64]
+        # RV64 needs a newlib built with -mcmodel=medany (RAM at 0x80000000);
+        # the Arch package is medlow, so RV64 is built with the course toolchain only.
+        xlen: [32]
     steps:
       - name: Install toolchain
         run: pacman -Syu --noconfirm --needed git make riscv64-elf-gcc riscv64-elf-newlib

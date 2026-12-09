@@ -31,5 +31,14 @@ shift
 VP="$VP_BIN/linux${XLEN}-sc-vp"
 [[ -x "$VP" ]] || { echo "VP not found: $VP (run 'make vp' first)" >&2; exit 1; }
 
+# The linux VPs require a device tree blob (loaded to the DTB ROM at 0x1000).
+# Bare-metal programs do not use it, so a small placeholder is sufficient.
+DTB="$ROOT/build/placeholder.dtb"
+if [[ ! -f "$DTB" ]]; then
+	mkdir -p "$(dirname "$DTB")"
+	head -c 64 /dev/zero > "$DTB"
+fi
+OPTS+=(--dtb-file "$DTB")
+
 echo "+ $VP ${OPTS[*]} $* $ELF"
 exec "$VP" "${OPTS[@]}" "$@" "$ELF"

@@ -1,0 +1,16 @@
+Hello from bare-metal RISC-V VP++ (RV32)!
+[measure] fb_fill (32-bit stores)  sim_time=  169279 us  cycles=   1152042  instret=    576027
+[measure] test pattern (16-bit)    sim_time=  493334 us  cycles=  11915936  instret=   7496525
+Connect a VNC viewer (e.g. vncviewer localhost:5900).
+Keyboard and pointer events are echoed here. Press ESC to quit.
+[kbd] code= 30 down
+[kbd] code= 30 up
+[ptr] x= 400 y= 240 buttons=0x1
+[ptr] x= 400 y= 240 buttons=0x0
+[kbd] code=  1 down
+Bye.
+SIFIVE_Test: Received poweroff -> stop
+
+Info: /OSCI/SystemC: Simulation stopped by user.
+=[ core : 0 ]===========================
+simulation time: 2906802870 ns

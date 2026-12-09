@@ -7,3 +7,4 @@ data/*.img
 *.map
 *.dis
 Modern_System_Design_Projects_2026S.pdf
+build-vp.log

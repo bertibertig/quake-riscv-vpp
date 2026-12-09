@@ -7,3 +7,4 @@ The authors review every change and are responsible for the whole solution.
 |---|---|---|---|
 | 2026-12-09 | Claude Code (Claude Opus 5.5) | Evaluated candidate games (Unreal/SurrealEngine, Quake 3, Quake 1) and studied the VP++ platform sources (memory map, devices) | Decision for Quake 1 / quakegeneric, `plan.md` |
 | 2026-12-09 | Claude Code (Claude Opus 5.5) | Repository setup, project plan, proposal draft, Phase 1 BSP and hello-world app | `plan.md`, `docs/proposal.md`, `bsp/`, `apps/hello/`, `scripts/` |
+| 2026-12-09 | Claude Code (Claude Opus 5.5) | Built VP++, ran and verified M1; wrote a minimal VNC client for screenshots and automated input; milestone documentation | `scripts/vnc-screenshot.py`, `scripts/run-vp.sh`, `docs/milestones.md`, `docs/results/` |

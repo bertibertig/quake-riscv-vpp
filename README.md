@@ -9,7 +9,8 @@ See [plan.md](plan.md) for the project plan and [docs/proposal.md](docs/proposal
 
 ## Status
 
-Phase 1: bare-metal bring-up (UART, framebuffer, input). Quake does not run yet.
+Phase 1 done: bare-metal bring-up (UART, framebuffer, input) works on `linux32-sc-vp`.
+Quake does not run yet. Progress and screenshots: [docs/milestones.md](docs/milestones.md).
 
 ## Requirements
 

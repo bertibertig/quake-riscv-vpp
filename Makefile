@@ -26,7 +26,13 @@ SIZE    := $(CROSS)size
 
 ifeq ($(XLEN),32)
   MARCH := rv32imafdc_zicsr_zifencei
-  MABI  := ilp32d
+  # The Arch Linux toolchain only ships an rv32imafc/ilp32f newlib; the course
+  # toolchain also has rv32imafdc/ilp32d. Pick the best available ABI.
+  ifneq ($(shell $(CC) -print-multi-lib 2>/dev/null | grep -c '^rv32imafdc/ilp32d'),0)
+    MABI ?= ilp32d
+  else
+    MABI ?= ilp32f
+  endif
   VP    := linux32-sc-vp
 else ifeq ($(XLEN),64)
   MARCH := rv64imafdc_zicsr_zifencei
@@ -43,7 +49,9 @@ VP_BIN  := $(VP_DIR)/vp/build/bin
 ARCHFLAGS := -march=$(MARCH) -mabi=$(MABI) -mcmodel=medany
 CFLAGS    := $(ARCHFLAGS) -O2 -g -std=gnu11 -Wall -Wextra -ffunction-sections -fdata-sections -Ibsp
 ASFLAGS   := $(ARCHFLAGS) -g -Ibsp
-LDFLAGS   := $(ARCHFLAGS) -nostartfiles -nostdlib -T bsp/link.ld -Wl,--gc-sections -Wl,-Map=$@.map
+# (recursive '=' so that $@ is expanded per target)
+LDFLAGS    = $(ARCHFLAGS) -nostartfiles -nostdlib -T bsp/link.ld -Wl,--gc-sections -Wl,--no-warn-rwx-segments \
+             -Wl,-Map=$@.map
 LDLIBS    := -Wl,--start-group -lc -lm -lgcc -Wl,--end-group
 
 BSP_SRCS  := bsp/crt0.S bsp/bsp.c bsp/syscalls.c
