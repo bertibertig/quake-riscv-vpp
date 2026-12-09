@@ -1,0 +1,19 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    strategy:
+      matrix:
+        xlen: [32, 64]
+    steps:
+      - name: Install toolchain
+        run: pacman -Syu --noconfirm --needed git make riscv64-elf-gcc riscv64-elf-newlib
+      - uses: actions/checkout@v4
+      - name: Build hello
+        run: make hello XLEN=${{ matrix.xlen }}
