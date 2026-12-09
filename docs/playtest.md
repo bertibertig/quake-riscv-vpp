@@ -50,17 +50,17 @@ then `vncviewer localhost:5900`. Exit the VP with `Ctrl-a`, `Ctrl-x`.
 
 Start with `make run-quake QUANTUM=100000 QUAKE_ARGS='...'` (needs the patched VP: `make vp`).
 
-- [ ] `-qgblit -qgsurf`: UART shows `span unit: ring of 128 descriptors`; walls, floors and textures look exactly as without it (no stripes, no wrong or flickering textures, no holes) — not committed yet
-- [ ] `-qgblit -qgsurf`: water, slime and lava wobble as usual (turbulent textures on the span unit) — not committed yet
-- [ ] `-qgblit -qgsurf`: monsters and weapon are drawn correctly in front of/behind walls (z buffer from the span unit) — not committed yet
-- [ ] `-qgblit -qgsurf`: dynamic lights (rocket, muzzle flash) and flickering lights light the walls; two identical ammo boxes next to each other both look right — not committed yet
-- [ ] `-qgblit -qgsurf`: noticeably smoother than `-qgblit` alone (about 100 vs. 60 FPS in `timedemo demo1`) — not committed yet
-- [ ] `-qgblit`: status bar, console and menu are drawn correctly with the two frame buffers (no flicker between old and new values, e.g. ammo count after firing) — not committed yet
-- [ ] `-qgres 400x240`: picture fills the whole 800×480 VNC screen, HUD and console readable — not committed yet
-- [ ] `-qgres 640x480` and `-qgres 800x480`: sharp 1:1 picture, centred (640×480) or full screen (800×480), menus and console usable — not committed yet
-- [ ] Underwater at all resolutions (e.g. jump into water on E1M1): the wavy underwater view works, no crash — not committed yet
-- [ ] Invalid `-qgres 123x45` is ignored with a message on the UART, the game starts at 320×240 — not committed yet
-- [ ] `scripts/timedemo.py --hash` gives the same hash with and without `-qgsurf` (`34cd7cc1` for 320×240) — not committed yet
+- [ ] `-qgblit -qgsurf`: UART shows `span unit: ring of 128 descriptors`; walls, floors and textures look exactly as without it (no stripes, no wrong or flickering textures, no holes) — `3a2bda6`
+- [ ] `-qgblit -qgsurf`: water, slime and lava wobble as usual (turbulent textures on the span unit) — `3a2bda6`
+- [ ] `-qgblit -qgsurf`: monsters and weapon are drawn correctly in front of/behind walls (z buffer from the span unit) — `3a2bda6`
+- [ ] `-qgblit -qgsurf`: dynamic lights (rocket, muzzle flash) and flickering lights light the walls; two identical ammo boxes next to each other both look right — `3a2bda6`
+- [ ] `-qgblit -qgsurf`: noticeably smoother than `-qgblit` alone (about 100 vs. 60 FPS in `timedemo demo1`) — `3a2bda6`
+- [ ] `-qgblit`: status bar, console and menu are drawn correctly with the two frame buffers (no flicker between old and new values, e.g. ammo count after firing) — `3a2bda6`
+- [ ] `-qgres 400x240`: picture fills the whole 800×480 VNC screen, HUD and console readable — `3a2bda6`
+- [ ] `-qgres 640x480` and `-qgres 800x480`: sharp 1:1 picture, centred (640×480) or full screen (800×480), menus and console usable — `3a2bda6`
+- [ ] Underwater at all resolutions (e.g. jump into water on E1M1): the wavy underwater view works, no crash — `3a2bda6`
+- [ ] Invalid `-qgres 123x45` is ignored with a message on the UART, the game starts at 320×240 — `3a2bda6`
+- [ ] `scripts/timedemo.py --hash` gives the same hash with and without `-qgsurf` (`34cd7cc1` for 320×240) — `3a2bda6`
 
 ## Tools
 
