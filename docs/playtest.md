@@ -1,7 +1,7 @@
 # Playtest checklist
 
 What to check when playing the port via VNC. Every new feature, bug fix or changed control
-gets an entry right away (short, checkable, with the commit hash or "not committed yet").
+gets an entry right away (short, checkable, with the commit hash or "`c11be81`").
 Entries up to `19c011b` were added later from the Git history and [milestones.md](milestones.md).
 
 Start: `make run-quake QUANTUM=100000` (shareware) or `make run-quake GAME=full QUANTUM=100000`,
@@ -10,7 +10,7 @@ then `vncviewer localhost:5900`. Exit the VP with `Ctrl-a`, `Ctrl-x`.
 ## Start-up and data
 
 - [ ] `make run-quake` builds the image and starts: the UART shows "Quake on bare-metal RISC-V VP++", "Playing shareware version." and `Host_Init done` — `4679c35`
-- [ ] Without a separate shareware directory, the full version's identical `PAK0.PAK` is used automatically — not committed yet
+- [ ] Without a separate shareware directory, the full version's identical `PAK0.PAK` is used automatically — `c11be81`
 - [ ] Full version: `make run-quake GAME=full` shows "Playing registered version"; `QUAKE_ARGS='+map e2m1'` loads E2M1 (only in `pak1.pak`) — `4679c35`
 - [ ] `QUAKE_ARGS` reaches the engine (UART line `args: ...`) — `4679c35`
 - [ ] No `TRAP` lines on the UART during start-up (misaligned accesses are emulated silently) — `4679c35`
@@ -40,13 +40,13 @@ then `vncviewer localhost:5900`. Exit the VP with `Ctrl-a`, `Ctrl-x`.
 
 ## Acceleration (Phase 6)
 
-- [ ] `QUAKE_ARGS='-qgblit'` (patched VP): the UART shows `blit: palette blitter (DMA)`; the picture is identical to the CPU blit (position, colours, 2× scaling, no stripes or missing lines) — not committed yet
-- [ ] `-qgblit`: palette changes (damage flash, pickups, underwater) also appear with the blitter — not committed yet
-- [ ] `-qgblit` makes the game visibly smoother via VNC than without — not committed yet
-- [ ] `make run-mathtest` prints `mathtest: ... 0 mismatches: PASS` — not committed yet
-- [ ] With `fastmath.c` (default build) nothing looks different: walls, edges and models in the right places, no gaps between polygons — not committed yet
+- [ ] `QUAKE_ARGS='-qgblit'` (patched VP): the UART shows `blit: palette blitter (DMA)`; the picture is identical to the CPU blit (position, colours, 2× scaling, no stripes or missing lines) — `c11be81`
+- [ ] `-qgblit`: palette changes (damage flash, pickups, underwater) also appear with the blitter — `c11be81`
+- [ ] `-qgblit` makes the game visibly smoother via VNC than without — `c11be81`
+- [ ] `make run-mathtest` prints `mathtest: ... 0 mismatches: PASS` — `c11be81`
+- [ ] With `fastmath.c` (default build) nothing looks different: walls, edges and models in the right places, no gaps between polygons — `c11be81`
 
 ## Tools
 
-- [ ] `scripts/profile-run.sh` prints a hotspot table; total simulated time ≈ the M6 value (95.7 s for `demo1` at 10 ns quantum) — not committed yet
-- [ ] `scripts/vnc-record.py` records a WebM; with and without a running recording the wall-clock FPS of a timedemo is the same within measurement noise — not committed yet
+- [ ] `scripts/profile-run.sh` prints a hotspot table; total simulated time ≈ the M6 value (95.7 s for `demo1` at 10 ns quantum) — `b36a6da`
+- [ ] `scripts/vnc-record.py` records a WebM; with and without a running recording the wall-clock FPS of a timedemo is the same within measurement noise — `317c125`
