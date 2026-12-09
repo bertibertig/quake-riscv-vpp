@@ -1,0 +1,52 @@
+# Playtest checklist
+
+What to check when playing the port via VNC. Every new feature, bug fix or changed control
+gets an entry right away (short, checkable, with the commit hash or "not committed yet").
+Entries up to `19c011b` were added later from the Git history and [milestones.md](milestones.md).
+
+Start: `make run-quake QUANTUM=100000` (shareware) or `make run-quake GAME=full QUANTUM=100000`,
+then `vncviewer localhost:5900`. Exit the VP with `Ctrl-a`, `Ctrl-x`.
+
+## Start-up and data
+
+- [ ] `make run-quake` builds the image and starts: the UART shows "Quake on bare-metal RISC-V VP++", "Playing shareware version." and `Host_Init done` — `4679c35`
+- [ ] Without a separate shareware directory, the full version's identical `PAK0.PAK` is used automatically — not committed yet
+- [ ] Full version: `make run-quake GAME=full` shows "Playing registered version"; `QUAKE_ARGS='+map e2m1'` loads E2M1 (only in `pak1.pak`) — `4679c35`
+- [ ] `QUAKE_ARGS` reaches the engine (UART line `args: ...`) — `4679c35`
+- [ ] No `TRAP` lines on the UART during start-up (misaligned accesses are emulated silently) — `4679c35`
+
+## Graphics
+
+- [ ] The picture is 640×480 (2× scaled), centred with black bars on the 800×480 framebuffer, colours correct (palette) — `4679c35`
+- [ ] `demo1` runs as the attract loop after start-up and looks correct (no stripes, no wrong colours) — `4679c35`
+- [ ] Palette changes work: damage flash (red), item pickup (yellow), underwater tint — `4679c35`
+- [ ] Console (`~` or the menu entry) and the menu are readable — `4679c35`
+
+## Input
+
+- [ ] Esc opens the main menu; arrow keys and Enter navigate it — `4679c35`
+- [ ] Enter, Enter in the main menu starts a new game on `start` — `4679c35`
+- [ ] Arrow keys move and turn, Ctrl fires, Space jumps, Shift runs — `4679c35`
+- [ ] Mouse: moving the VNC pointer turns the view (relative motion), left button fires, wheel changes weapons — `4679c35`
+- [ ] F1–F12 and number keys 1–8 (weapon selection) work — `4679c35`
+- [ ] Keys do not get stuck after releasing them — `4679c35`
+
+## Timing and benchmarks
+
+- [ ] Game speed in play feels like real time (`Sys_FloatTime` = host wall-clock via `rdtime`) — `19c011b`
+- [ ] `QUANTUM=100000` is noticeably smoother than the default (about 5×) — `19c011b`
+- [ ] `scripts/timedemo.py --quantum 100000` prints sim FPS ≈ 10.1 for `demo1` (wall FPS depends on the host: ≈ 17–18 on the 8-thread host, ≈ 32 on the 32-thread host) — `19c011b`
+- [ ] `-qgexit` powers off after the timedemo, `-qgexitstart` when the timed interval starts — `19c011b`
+
+## Acceleration (Phase 6)
+
+- [ ] `QUAKE_ARGS='-qgblit'` (patched VP): the UART shows `blit: palette blitter (DMA)`; the picture is identical to the CPU blit (position, colours, 2× scaling, no stripes or missing lines) — not committed yet
+- [ ] `-qgblit`: palette changes (damage flash, pickups, underwater) also appear with the blitter — not committed yet
+- [ ] `-qgblit` makes the game visibly smoother via VNC than without — not committed yet
+- [ ] `make run-mathtest` prints `mathtest: ... 0 mismatches: PASS` — not committed yet
+- [ ] With `fastmath.c` (default build) nothing looks different: walls, edges and models in the right places, no gaps between polygons — not committed yet
+
+## Tools
+
+- [ ] `scripts/profile-run.sh` prints a hotspot table; total simulated time ≈ the M6 value (95.7 s for `demo1` at 10 ns quantum) — not committed yet
+- [ ] `scripts/vnc-record.py` records a WebM; with and without a running recording the wall-clock FPS of a timedemo is the same within measurement noise — not committed yet
