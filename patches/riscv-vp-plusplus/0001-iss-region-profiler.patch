@@ -1,0 +1,162 @@
+diff --git a/vp/src/core/common/pc_profile.h b/vp/src/core/common/pc_profile.h
+new file mode 100644
+index 00000000..db41c438
+--- /dev/null
++++ b/vp/src/core/common/pc_profile.h
+@@ -0,0 +1,85 @@
++#pragma once
++/*
++ * Region profiler for the ISS (quake-riscv-vpp project).
++ *
++ * Enabled by the environment variable VP_PROFILE=<output file>.
++ * The ISS calls sample() at every global fetch/decode/dispatch (OP_GLOBAL_FDD).
++ * With the default TLM quantum (10 ns = 1 cycle) the fast path leaves to the global FDD
++ * after every jump/call/return, so a "region" is the code between two such points:
++ * it starts at a jump target and contains only fall-through code and conditional branches.
++ * Each region start PC gets the executed instructions, the core cycles (from the
++ * instruction timing model) and the simulated time (including memory/TLM latencies)
++ * accumulated until the next sample. With larger quanta the profile becomes a statistical
++ * sample with the same weights.
++ *
++ * Each hart writes its own file (hart 0: <file>, others: <file>.hart<N>).
++ * The output is a text file: a header line with the time resolution, then one line per
++ * region start: "pc samples instructions core_ps sim_time_units".
++ */
++
++#include <cinttypes>
++#include <cstdio>
++#include <cstdlib>
++#include <string>
++#include <systemc>
++#include <unordered_map>
++
++struct PcProfile {
++	struct Entry {
++		uint64_t samples = 0;
++		uint64_t instr = 0;
++		uint64_t core_ps = 0;
++		uint64_t sim_time = 0;
++	};
++
++	bool enabled = false;
++	std::string out;
++	std::unordered_map<uint64_t, Entry> map;
++	bool have_last = false;
++	uint64_t last_pc = 0, last_instr = 0, last_core_ps = 0, last_time = 0;
++
++	PcProfile() {
++		const char *p = std::getenv("VP_PROFILE");
++		if (p && *p) {
++			enabled = true;
++			out = p;
++			map.reserve(1 << 16);
++		}
++	}
++
++	void sample(uint64_t pc, uint64_t instr, uint64_t core_ps, uint64_t sim_time) {
++		if (have_last) {
++			Entry &e = map[last_pc];
++			e.samples++;
++			e.instr += instr - last_instr;
++			e.core_ps += core_ps - last_core_ps;
++			e.sim_time += sim_time - last_time;
++		}
++		have_last = true;
++		last_pc = pc;
++		last_instr = instr;
++		last_core_ps = core_ps;
++		last_time = sim_time;
++	}
++
++	/* hart 0 writes <file>, other harts <file>.hart<N> */
++	void dump(uint64_t hart_id) {
++		if (!enabled)
++			return;
++		std::string path = hart_id == 0 ? out : out + ".hart" + std::to_string(hart_id);
++		FILE *f = std::fopen(path.c_str(), "w");
++		if (!f) {
++			std::perror(path.c_str());
++			return;
++		}
++		std::fprintf(f, "# vp-pc-profile v1 time_resolution_ps=%" PRIu64 "\n",
++		             (uint64_t)(sc_core::sc_get_time_resolution().to_seconds() * 1e12 + 0.5));
++		for (auto &kv : map) {
++			const Entry &e = kv.second;
++			std::fprintf(f, "%" PRIx64 " %" PRIu64 " %" PRIu64 " %" PRIu64 " %" PRIu64 "\n", kv.first, e.samples,
++			             e.instr, e.core_ps, e.sim_time);
++		}
++		std::fclose(f);
++		enabled = false;
++	}
++};
+diff --git a/vp/src/core/rv32/iss.h b/vp/src/core/rv32/iss.h
+index 2e773465..665284a2 100644
+--- a/vp/src/core/rv32/iss.h
++++ b/vp/src/core/rv32/iss.h
+@@ -25,6 +25,7 @@
+ #include "core/common/irq_if.h"
+ #include "core/common/iss_stats.h"
+ #include "core/common/lscache.h"
++#include "core/common/pc_profile.h"
+ #include "core/common/mem_if.h"
+ #include "core/common/regfile.h"
+ #include "core/common/syscall_if.h"
+diff --git a/vp/src/core/rv32/iss_ctemplate.cpp b/vp/src/core/rv32/iss_ctemplate.cpp
+index b97a90d0..da1a8530 100644
+--- a/vp/src/core/rv32/iss_ctemplate.cpp
++++ b/vp/src/core/rv32/iss_ctemplate.cpp
+@@ -397,6 +397,11 @@ void ISS_CT::exec_steps(const bool debug_single_step) {
+ 			OP_GLOBAL_FDD() {
+ 				pc = dbbcache.get_pc_maybe_after_callback();
+ 
++				/* quake-riscv-vpp: region profiler (env VP_PROFILE) */
++				if (unlikely(profile.enabled)) {
++					profile_sample(ninstr);
++				}
++
+ 				if (unlikely(iss_slow_path)) {
+ 					iss_slow_path = false;
+ 
+@@ -7902,6 +7907,14 @@ void ISS_CT::handle_trap(SimulationTrap &e, uxlen_t last_pc) {
+ 	switch_to_trap_handler(target_mode);
+ }
+ 
++/* quake-riscv-vpp: region profiler (env VP_PROFILE); kept out of line so that exec_steps is not changed */
++void ISS_CT::profile_sample(uint64_t ninstr) {
++	uint64_t cyc_raw = dbbcache.get_cycle_counter_raw();
++	sc_core::sc_time now = sc_core::sc_time_stamp() + quantum_keeper.get_local_time() +
++	                       sc_core::sc_time(cyc_raw - cycle_counter_raw_last, sc_core::SC_PS);
++	profile.sample(pc, csrs.instret.reg.val + (ninstr - ninstr_last), cyc_raw, now.value());
++}
++
+ void ISS_CT::run_step() {
+ 	if (!debug_mode) {
+ 		throw std::runtime_error("call of run_step with disabled debug-mode not permitted");
+@@ -7916,6 +7929,7 @@ void ISS_CT::run() {
+ void ISS_CT::show() {
+ 	boost::io::ios_flags_saver ifs(std::cout);
+ 	print_stats();
++	profile.dump(csrs.mhartid.reg.val);
+ 	std::cout << "=[ core : " << csrs.mhartid.reg.val << " ]===========================" << std::endl;
+ 	std::cout << "simulation time: " << sc_core::sc_time_stamp() << std::endl;
+ 	regs.show();
+diff --git a/vp/src/core/rv32/iss_ctemplate.h b/vp/src/core/rv32/iss_ctemplate.h
+index c9220750..6f188b94 100644
+--- a/vp/src/core/rv32/iss_ctemplate.h
++++ b/vp/src/core/rv32/iss_ctemplate.h
+@@ -48,6 +48,7 @@ class ISS_CT PROP_CLASS_FINAL : public external_interrupt_target,
+ 	void *genOpMap();
+ 
+ 	void exec_steps(const bool debug_single_step);
++	__attribute__((noinline, cold)) void profile_sample(uint64_t ninstr);
+ 
+    public:
+ #ifdef ISS_CT_STATS_ENABLED
+@@ -55,6 +56,7 @@ class ISS_CT PROP_CLASS_FINAL : public external_interrupt_target,
+ #else
+ 	ISSStatsDummy stats;
+ #endif
++	PcProfile profile; /* quake-riscv-vpp: region profiler (env VP_PROFILE) */
+ 	clint_if *clint = nullptr;
+ 	instr_memory_if *instr_mem = nullptr;
+ 	LSCacheDefault_T<sxlen_t, uxlen_t> lscache;

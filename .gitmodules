@@ -1,6 +1,7 @@
 [submodule "third_party/riscv-vp-plusplus"]
 	path = third_party/riscv-vp-plusplus
 	url = https://github.com/ics-jku/riscv-vp-plusplus.git
+	ignore = dirty
 [submodule "third_party/quakegeneric"]
 	path = third_party/quakegeneric
 	url = https://github.com/erysdren/quakegeneric.git
