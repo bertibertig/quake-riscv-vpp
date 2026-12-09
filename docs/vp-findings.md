@@ -61,3 +61,29 @@ delay at all, since a wall-clock register has no meaningful relation to the ISS-
 For a single-core bare-metal workload without interrupts, a larger quantum changes the wall-clock
 speed dramatically (see M6). The default is a safe choice for accuracy, but should be part of
 any performance comparison.
+
+## 4. Instruction timing model and the load/store cache
+
+Unless a property tree says otherwise, the ISS uses the *legacy* instruction timing model
+(`core/rv32/iss_ctemplate.cpp`, `use_legacy_instr_clock_cycle_model` defaults to 1):
+
+| Instructions | cycles |
+|---|---|
+| integer loads/stores (`LB`…`LW`, `SB`…`SW`) | 4 |
+| `MUL*`, `DIV*`, `REM*`, `CLMUL*` | 8 |
+| everything else, **including FP loads/stores, AMOs and all vector instructions** | 1 |
+
+On top of that, a memory access through DMI adds `dmi_access_delay` (4 cycles, `core/common/mem.h`),
+but only on the DMI path of the memory interface. With `--use-lscache` most accesses are served by the
+load/store cache from a host pointer and this delay is **not** added. This is why the simulated frame
+rate with `--use-lscache` is 1.6× higher than without (M6): the option changes the timing model,
+not only the simulation speed.
+
+Consequences for measurements on these VPs:
+
+- the simulated CPI (≈ 2 for Quake) comes almost entirely from the 4-cycle integer loads/stores;
+- a TLM device without DMI and without an annotated delay (e.g. the VNC framebuffer) is as fast as RAM;
+- vector or FP memory operations cost 1 cycle, so RVV code would look unrealistically fast unless a
+  property tree with a calibrated model is used (e.g. `VLE32_V_instr_clock_cycles`).
+
+The region profiler (M7) shows this directly: the memory/bus share of the simulated time is 0.2 %.

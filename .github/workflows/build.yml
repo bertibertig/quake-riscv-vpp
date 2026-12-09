@@ -19,3 +19,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build hello
         run: make hello XLEN=${{ matrix.xlen }}
+      - name: Fetch submodules
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git submodule update --init --depth 1 third_party/quakegeneric third_party/riscv-vp-plusplus
+      - name: Build Quake (fastmath) and the libm variant
+        run: |
+          make quake XLEN=${{ matrix.xlen }}
+          make quake XLEN=${{ matrix.xlen }} FASTMATH=0
+      - name: Build mathtest
+        run: make mathtest XLEN=${{ matrix.xlen }}
+      - name: Check that the VP++ patches apply
+        run: |
+          for p in patches/riscv-vp-plusplus/*.patch; do
+            git -C third_party/riscv-vp-plusplus apply --check "$PWD/$p"
+          done

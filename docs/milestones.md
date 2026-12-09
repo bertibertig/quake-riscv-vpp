@@ -14,8 +14,9 @@ Screenshots of the VP framebuffer are taken with `scripts/vnc-screenshot.py` whi
 | M4 | `demo1` plays; playable via VNC keyboard/mouse | 3 | done | 2026-12-09 |
 | M5 | First `timedemo demo1` results (simulated FPS, wall-clock FPS, MIPS) | 4 | done | 2026-12-09 |
 | M6 | Measurement matrix over VP++ simulation options | 4 | done | 2026-12-09 |
-| M7 | Hotspot profile and analysis | 5 | open | |
-| M8 | (optional) Acceleration implemented and measured | 6 | open | |
+| M7 | Hotspot profile and analysis | 5 | done | 2026-12-09 |
+| M8 | Acceleration implemented and measured (hardware-double libm, palette blitter) | 6 | done | 2026-12-09 |
+| V | Videos: showcases and milestone recordings ([videos/](videos/)) | – | done | 2026-12-09 |
 
 ---
 
@@ -193,3 +194,214 @@ Not yet measured (to be run on a second host with `scripts/bench-matrix.sh`): no
 
 Open for Phase 5: where the simulated time goes (CPU vs. framebuffer TLM accesses), and the hotspots.
 
+
+## M7 – Hotspot profile (2026-12-09)
+
+### Method: region profiler in the ISS
+
+VP++ has no profiler, so I added a small one to the RV32 ISS
+([patches/riscv-vp-plusplus/0001-iss-region-profiler.patch](../patches/riscv-vp-plusplus/0001-iss-region-profiler.patch),
+applied by `scripts/build-vp.sh`; it is only active with the environment variable `VP_PROFILE=<file>`).
+
+- The ISS (DBBCache "fast path") leaves its inner loop at the *global fetch/decode/dispatch* point. With the
+  default TLM quantum of 10 ns this happens after **every** jump, call and return. The profiler records the
+  PC there and gives the following **region** (jump target up to the next jump/call/return, i.e. straight-line
+  code plus conditional branches) its retired instructions, its core cycles (from the instruction timing
+  model) and the simulated time that passed (core cycles + memory/bus latencies + time spent in TLM transactions).
+- The hook is a single predictable branch in the dispatcher; the work is done in an out-of-line function.
+  (Inlining it made GCC 16 duplicate code in the computed-goto dispatcher, which broke the VP's op table:
+  "Multiple implementations for operation …".)
+- Every hart writes its own file. `scripts/profile.py` maps the region start addresses to functions (`nm`).
+- `scripts/profile-run.sh` makes the two runs A/B of `scripts/timedemo.py` (A: timedemo, B: stop when the timed
+  interval starts) in parallel and prints the difference A − B, i.e. exactly the timed part of `timedemo demo1`.
+
+**Check:** the profile is exact, not sampled: its total simulated time is 95.756 s and 4.862 M instructions per
+frame, the same as the unprofiled M6 run (95.724 s, 4.861 M), so the profiler does not change the simulated time.
+At the 10 ns quantum its wall-clock overhead is small compared to the quantum synchronisation
+(run A took 220 s; the unprofiled M6 run took 326 s, but with three runs in parallel).
+
+Command: `scripts/profile-run.sh` (shareware, `timedemo demo1`, 969 frames, `--use-dmi --use-dbbcache --use-lscache`,
+quantum 10 ns). Raw output: [results/m7-profile-demo1.txt](results/m7-profile-demo1.txt), all functions: [results/m7-profile-demo1.json](results/m7-profile-demo1.json).
+
+### Result by function (top 20, values per frame, 100 MHz model)
+
+| Function | sim time % | sim ms / frame | instr % | Minstr / frame | core cycles % | memory/bus share of its time | CPI (incl. memory) |
+|---|---|---|---|---|---|---|---|
+| `D_DrawSpans8` | 24.2 | 23.92 | 25.2 | 1.224 | 24.2 | 0 % | 1.95 |
+| `QG_DrawFrame` | 16.3 | 16.14 | 14.2 | 0.693 | 16.4 | 0 % | 2.33 |
+| `R_DrawSurfaceBlock8_mip0` | 9.4 | 9.32 | 9.0 | 0.439 | 9.4 | 0 % | 2.12 |
+| `R_DrawSurfaceBlock8_mip1` | 6.6 | 6.56 | 6.3 | 0.307 | 6.6 | 0 % | 2.14 |
+| `D_DrawZSpans` | 4.8 | 4.78 | 6.6 | 0.321 | 4.8 | 0 % | 1.49 |
+| `D_PolysetDrawSpans8` | 4.2 | 4.14 | 3.9 | 0.191 | 4.2 | 0 % | 2.17 |
+| `R_LeadingEdge` | 2.9 | 2.86 | 2.5 | 0.120 | 2.9 | 0 % | 2.38 |
+| `D_PolysetScanLeftEdge` | 2.7 | 2.65 | 2.0 | 0.100 | 2.7 | 0 % | 2.66 |
+| `__muldf3` | 2.6 | 2.55 | 2.8 | 0.138 | 2.6 | 0 % | 1.85 |
+| `D_DrawTurbulent8Span` | 2.3 | 2.26 | 2.0 | 0.097 | 2.3 | 0 % | 2.33 |
+| `R_RenderFace` | 2.0 | 1.98 | 1.8 | 0.090 | 2.0 | 1 % | 2.21 |
+| `R_TrailingEdge.part.0` | 1.9 | 1.84 | 1.3 | 0.062 | 1.9 | 0 % | 2.96 |
+| `R_EmitEdge` | 1.6 | 1.57 | 1.9 | 0.090 | 1.6 | 0 % | 1.74 |
+| `__adddf3` | 1.4 | 1.43 | 2.1 | 0.103 | 1.5 | 0 % | 1.39 |
+| `R_GenerateSpans` | 1.4 | 1.34 | 1.3 | 0.063 | 1.4 | 0 % | 2.12 |
+| `R_RecursiveWorldNode` | 1.3 | 1.32 | 1.5 | 0.075 | 1.3 | 0 % | 1.76 |
+| `R_StepActiveU` | 1.3 | 1.28 | 0.8 | 0.041 | 1.3 | 0 % | 3.11 |
+| `D_RasterizeAliasPolySmooth` | 0.8 | 0.82 | 0.7 | 0.032 | 0.8 | 0 % | 2.59 |
+| `R_DrawSurfaceBlock8_mip2` | 0.8 | 0.76 | 0.7 | 0.035 | 0.8 | 0 % | 2.16 |
+| `ceil` | 0.7 | 0.74 | 0.8 | 0.038 | 0.8 | 0 % | 1.93 |
+| **total** | 100 | 98.82 | 100 | 4.862 | 100 | 0 % | 2.03 |
+
+### Result by area
+
+| Area | share of simulated time | ms / frame |
+|---|---|---|
+| span/texture rasterisation (`D_DrawSpans8`, `D_DrawZSpans`, turbulent water/sky) | 31.6 % | 31.2 |
+| surface cache build (`R_DrawSurfaceBlock8_*`, lightmaps) | 17.6 % | 17.4 |
+| framebuffer blit (`QG_DrawFrame`, our platform layer) | 16.3 % | 16.1 |
+| edge/span setup (`R_*Edge*`, `R_GenerateSpans`, `R_RenderFace`, BSP walk) | 13.8 % | 13.7 |
+| alias models (`D_Polyset*`, `R_Alias*`) | 11.0 % | 10.9 |
+| soft-float double + libm (`__muldf3`, `__adddf3`, `ceil`, `sin`, `cos`, …) | 6.2 % | 6.1 |
+| other (game logic, QuakeC, particles, sprites, console, …) | 3.5 % | 3.4 |
+
+### Analysis
+
+1. **The rasteriser dominates, as expected.** The inner loops of the software renderer (`D_DrawSpans8`: perspective-correct
+   texture mapping in 16-pixel spans; `R_DrawSurfaceBlock8_*`: lighting of the surface cache) take half of the time.
+2. **The framebuffer blit costs 16 % of the frame (16 ms)**, more than any single engine function except
+   `D_DrawSpans8`. Per frame it does 153,600 32-bit stores to the framebuffer (each pixel pair twice, 2× scaling).
+3. **Soft-float doubles cost 6 %.** The Arch newlib for RV32 exists only as `rv32imafc/ilp32f`, i.e. without the
+   D extension. `libm`'s `ceil`/`floor`/`sin`/`cos`/`sqrt` therefore compute in software double precision
+   (`__muldf3`, `__adddf3`, …), although the core has a double-precision FPU. Main callers: `ceil` in `R_EmitEdge`,
+   `D_PolysetCalcGradients`, `CalcSurfaceExtents`, `FloorDivMod` and `sin`/`cos` in `AngleVectors`.
+4. **Memory latency does not appear separately.** Simulated time ≈ core-cycle time (memory/bus share 0.2 %).
+   The reason is VP++'s timing model, see [vp-findings.md §4](vp-findings.md#4-instruction-timing-model-and-the-load-store-cache):
+   the legacy instruction timing model charges **4 cycles for every integer load/store** and 8 for mul/div
+   (1 for everything else, also FP loads/stores), and with `--use-lscache` the additional DMI access delay of
+   4 cycles is not charged. The resulting CPI of 2.03 is therefore a property of this model, not of caches.
+   Consequences: the framebuffer (a TLM device without DMI and without an annotated delay) costs exactly as much
+   as RAM; RVV loads/stores would cost 1 cycle each (not in the legacy table), which would make vector code look
+   unrealistically good.
+
+### Discussion: acceleration options
+
+| Hotspot | Option | Expected effect | Effort / remarks |
+|---|---|---|---|
+| soft-float `libm` | hardware-double `floor`/`ceil`/`sqrt` (`fcvt` with rounding mode, `fsqrt.d`) in the platform layer; or the course toolchain with an `ilp32d` newlib | up to −6 % | small; software only |
+| blit (16 %) | **blitter/DMA accelerator** (SystemC/TLM): reads the 8-bit frame from RAM, converts it via a palette RAM and writes the scaled RGB565 picture to the framebuffer; timing model with bus-width bursts | −14 % (16 → ~2 ms) | medium; needs a new device in the VP and a driver |
+| blit | 8-bit indexed framebuffer mode (palette in the display device) | −16 %, only 1/8 of the data | changes the display device |
+| blit | RVV (`vluxei` gather from the palette, `vse32`) | large in this timing model, but see note 4 | timing model gives vector memory ops 1 cycle → needs a calibrated model first |
+| `D_DrawSpans8` (24 %) | span-rasteriser accelerator or custom instruction (texel address from s/t fixed point: `((t>>16)*width + (s>>16))`) | up to −20 % | large; the engine's per-span state (s, t, sstep, tstep, z) would have to go to the device |
+| `R_DrawSurfaceBlock8` (17 %) | Zb* (shift-add `sh1add`/`sh2add`), surface-cache builder accelerator | small (Zb*) to large (accelerator) | Zb* is cheap to try once the toolchain supports it |
+| everything | a cache/latency model calibrated on real hardware (instead of 4 cycles per load/store) | — | changes the absolute numbers, not the ranking of the hotspots |
+
+Phase 6 implements the first two rows.
+
+## M8 – Acceleration: hardware-double math and a palette blitter (2026-12-09)
+
+Two of the options from the M7 discussion are implemented: one in software and one as a SystemC/TLM device.
+
+### 1. Hardware-double `floor`/`ceil`/`sqrt`/`sin`/`cos` (software)
+
+[`apps/quake/fastmath.c`](../apps/quake/fastmath.c) replaces the soft-float libm routines of the Arch newlib
+(`rv32imafc` without D):
+
+- `floor`/`ceil` with `fcvt.w.d` in the rounding modes `rdn`/`rup` (and the 2^52 trick for |x| ≥ 2^31 − 1),
+  `sqrt` with `fsqrt.d`. They override libm at link time.
+- `sin`/`cos`: the same fdlibm algorithm as newlib (argument reduction for |x| < 2^19·π/2, identical kernel
+  polynomials), but computed with the FPU and without fused multiply-add. The engine calls them via
+  `-Dsin=qg_sin -Dcos=qg_cos`; larger arguments still go to libm.
+- **Correctness:** [`apps/mathtest`](../apps/mathtest/main.c) (`make run-mathtest`) compares all functions bit by bit
+  with newlib on the VP: 100,041 values (special cases, random bit patterns, values around integers and
+  around multiples of π/2, Quake angles): **0 mismatches**. The test found one bug on the way:
+  `ceil(2147483647.5)` saturated in `fcvt.w.d`.
+- `make quake FASTMATH=0` builds the old variant (`build/rv32-libm/`) for comparisons.
+
+### 2. Palette blitter (SystemC/TLM accelerator)
+
+[`patches/riscv-vp-plusplus/0002-palette-blitter.patch`](../patches/riscv-vp-plusplus/0002-palette-blitter.patch) adds
+a DMA device `PaletteBlitter` at `0x13000000` to the linux VPs (header-only module
+`platform/common/palette_blitter.h`, second bus initiator next to the cores):
+
+- registers: source address/stride/size, destination address/stride, scale (1 or 2), start, busy flag,
+  256-entry palette RAM (RGB565);
+- it reads every source line from RAM over the system bus, converts it through the palette and writes the line
+  (2× scaled: two lines of 640 pixels) to the framebuffer with real TLM transactions;
+- **timing model:** 32-bit bus at 100 MHz, 4 setup cycles per burst, one read burst per source line and one write
+  burst per destination line; the palette lookup is pipelined (1 pixel/cycle) and overlaps the writes. Per frame:
+  240 × (84 + 2 × 324) = **175,680 cycles = 1.76 ms**, plus the delays the targets annotate. The device waits for
+  this time in SystemC before it clears the busy flag.
+- guest driver in [`apps/quake/qg_vp.c`](../apps/quake/qg_vp.c) (`-qgblit`): writes the palette when it changed,
+  programs the registers, starts the blit and polls the busy flag (synchronous, because Quake renders the next
+  frame into the same buffer).
+
+The profile confirms the model: `QG_DrawFrame` takes 1.77 ms per frame instead of 16.1 ms (175,680 cycles + register accesses).
+
+### Results
+
+`timedemo demo1`, shareware, RV32, `--use-dmi --use-dbbcache --use-lscache`, quantum 100 µs, two runs per variant
+one after the other (identical results within 0.01 sim FPS). Host: 32 threads. Command: `scripts/bench-accel.sh`;
+raw data: [results/m8-accel.jsonl](results/m8-accel.jsonl).
+
+| Variant | sim FPS | vs. baseline | Minstr / frame | sim ms / frame | wall FPS | vs. baseline |
+|---|---|---|---|---|---|---|
+| baseline (newlib libm, CPU blit) | 10.08 | – | 4.88 | 99.2 | 31.6 | – |
+| hardware-double math | 10.68 | +6.0 % | 4.53 | 93.6 | 33.4 | +5.7 % |
+| palette blitter | 11.73 | +16.3 % | 4.28 | 85.3 | 44.4 | +41 % |
+| **both** | **12.54** | **+24.4 %** | **3.94** | **79.7** | **47.7** | **+51 %** |
+
+Observations:
+
+1. The two measures add up almost exactly (6.0 % + 16.3 % of the frame time), as expected from the profile.
+2. The blitter helps the wall-clock speed even more than the simulated speed: the ISS no longer has to
+   interpret 153,600 framebuffer stores per frame (each one a TLM transaction without DMI); the device copies
+   whole lines with one transaction each.
+3. The baseline values differ slightly from M6 (10.08 vs. 10.11 sim FPS) because this is a new build with a
+   different host compiler for VP++ (GCC 16); all M8 variants were measured with the same VP binary.
+4. With the polling loop the instruction count during the blit depends on the quantum: at 10 ns the profile run
+   gives 3.90 Minstr/frame and 78.9 ms/frame for "both", at 100 µs the timedemo gives 3.94 Minstr and 79.7 ms
+   (1 % apart: with a large quantum the CPU notices the end of the blit up to one quantum late).
+   An interrupt instead of polling would remove this.
+
+### Profile after the acceleration
+
+Command: `scripts/profile-run.sh --tag m8-both --extra-args "-qgblit"` (quantum 10 ns); raw output:
+[results/m8-profile-demo1.txt](results/m8-profile-demo1.txt). Top 15 functions, values per frame:
+
+| Function | sim time % | sim ms / frame | instr % | Minstr / frame | core cycles % | memory/bus share of its time | CPI (incl. memory) |
+|---|---|---|---|---|---|---|---|
+| `D_DrawSpans8` | 30.3 | 23.92 | 31.4 | 1.224 | 30.4 | 0 % | 1.95 |
+| `R_DrawSurfaceBlock8_mip0` | 11.8 | 9.33 | 11.3 | 0.439 | 11.8 | 1 % | 2.12 |
+| `R_DrawSurfaceBlock8_mip1` | 8.3 | 6.56 | 7.9 | 0.307 | 8.4 | 0 % | 2.14 |
+| `D_DrawZSpans` | 6.1 | 4.78 | 8.2 | 0.321 | 6.1 | 0 % | 1.49 |
+| `D_PolysetDrawSpans8` | 5.3 | 4.14 | 4.9 | 0.191 | 5.3 | 0 % | 2.17 |
+| `R_LeadingEdge` | 3.6 | 2.86 | 3.1 | 0.120 | 3.6 | 0 % | 2.38 |
+| `D_PolysetScanLeftEdge` | 3.4 | 2.65 | 2.6 | 0.100 | 3.4 | 0 % | 2.66 |
+| `D_DrawTurbulent8Span` | 2.9 | 2.26 | 2.5 | 0.097 | 2.9 | 0 % | 2.33 |
+| `R_RenderFace` | 2.5 | 1.98 | 2.3 | 0.090 | 2.5 | 1 % | 2.21 |
+| `R_TrailingEdge.part.0` | 2.3 | 1.84 | 1.6 | 0.062 | 2.4 | 0 % | 2.96 |
+| `QG_DrawFrame` | 2.2 | 1.76 | 1.9 | 0.076 | 1.9 | 14 % | 2.33 |
+| `R_EmitEdge` | 2.0 | 1.57 | 2.3 | 0.090 | 2.0 | 0 % | 1.74 |
+| `R_GenerateSpans` | 1.7 | 1.34 | 1.6 | 0.063 | 1.7 | 0 % | 2.12 |
+| `R_RecursiveWorldNode` | 1.7 | 1.32 | 1.9 | 0.075 | 1.7 | 0 % | 1.76 |
+| `R_StepActiveU` | 1.6 | 1.28 | 1.1 | 0.041 | 1.6 | 0 % | 3.11 |
+| **total** | 100 | 78.87 | 100 | 3.900 | 100 | 1 % | 2.02 |
+
+The soft-float routines (`__muldf3`, `__adddf3`, `__subdf3`, `ceil`, `__kernel_sin`/`cos`) are gone from the profile.
+`QG_DrawFrame` now consists of programming the blitter and polling its busy flag; its "memory/bus share" of 14 %
+is the time the CPU waits for the device.
+
+The rasteriser (`D_DrawSpans8`, `R_DrawSurfaceBlock8_*`) is now clearly the dominant cost; the next steps would be
+the span-rasteriser options from M7.
+
+### Videos
+
+| Video | Content |
+|---|---|
+| [m8-cpu-vs-blitter-timedemo.webm](videos/m8-cpu-vs-blitter-timedemo.webm) | `timedemo demo1` side by side: CPU blit (left) vs. palette blitter (right), both real-time recordings at quantum 100 µs |
+| [showcase-attract-demo1.webm](videos/showcase-attract-demo1.webm) | start-up and attract mode (`demo1`), CPU blit |
+| [showcase-new-game-start.webm](videos/showcase-new-game-start.webm) | menu → new game, walking and shooting on the start map (scripted VNC input) |
+| [showcase-full-e2m1-blitter.webm](videos/showcase-full-e2m1-blitter.webm) | full version, E2M1, with the palette blitter |
+
+The videos are recorded from the VNC framebuffer with [`scripts/record-showcase.sh`](../scripts/record-showcase.sh) /
+[`scripts/vnc-record.py`](../scripts/vnc-record.py) (VP9/WebM via ffmpeg, scripted keyboard input). The recorder does
+not influence the measurements: simulated time does not depend on VNC at all, and the wall-clock FPS of
+`timedemo demo1` was 31.85 without and 31.8 with a running recording
+([results/recorder-overhead.jsonl](results/recorder-overhead.jsonl)). Benchmark and profile runs are never recorded.

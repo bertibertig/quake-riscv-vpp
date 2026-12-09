@@ -1,7 +1,8 @@
 /*
  * quakegeneric platform layer for bare-metal RISC-V VP++ (linux*-vp).
  *
- *  - video : 320x240 8-bit frame -> RGB565, scaled 2x to 640x480, centred on the 800x480 VNC framebuffer
+ *  - video : 320x240 8-bit frame -> RGB565, scaled 2x to 640x480, centred on the 800x480 VNC framebuffer;
+ *            by the CPU (default) or by the palette blitter of the patched VP ("-qgblit")
  *  - input : VNC keyboard (Linux key codes) and VNC pointer (absolute -> relative motion)
  *  - time  : "time" CSR; on the linux VPs this is host wall-clock time (LWRT_CLINT),
  *            so the game runs at real-time speed. Simulated time: see -qgexit.
@@ -28,6 +29,26 @@
 
 /* palette entry duplicated into both halves: one 32-bit store writes two (identical) pixels */
 static uint32_t pal_rgb565x2[256];
+
+/*
+ * Palette blitter (DMA device added to VP++ by patches/riscv-vp-plusplus/0002-*):
+ * converts the 8-bit frame via its palette RAM and writes the 2x scaled picture to the framebuffer.
+ * Enabled with "-qgblit" (an unpatched VP has no device at this address).
+ */
+#define BLIT_BASE 0x13000000u
+#define BLIT_REG(off) (*(volatile uint32_t *)(BLIT_BASE + (off)))
+#define BLIT_CTRL BLIT_REG(0x000)
+#define BLIT_STATUS BLIT_REG(0x004)
+#define BLIT_SRC BLIT_REG(0x008)
+#define BLIT_SRC_STRIDE BLIT_REG(0x00C)
+#define BLIT_WIDTH BLIT_REG(0x010)
+#define BLIT_HEIGHT BLIT_REG(0x014)
+#define BLIT_DST BLIT_REG(0x018)
+#define BLIT_DST_STRIDE BLIT_REG(0x01C)
+#define BLIT_SCALE BLIT_REG(0x020)
+#define BLIT_PALETTE(i) BLIT_REG(0x400 + 4 * (i))
+static int use_blitter;
+static int blit_palette_dirty = 1;
 
 uint64_t qg_frames;       /* frames presented */
 uint64_t qg_blit_time_us; /* wall-clock time spent in QG_DrawFrame (time CSR) */
@@ -60,12 +81,32 @@ void QG_SetPalette(unsigned char palette[768]) {
 		uint16_t c = RGB565(palette[i * 3 + 0], palette[i * 3 + 1], palette[i * 3 + 2]);
 		pal_rgb565x2[i] = ((uint32_t)c << 16) | c;
 	}
+	blit_palette_dirty = 1;
+}
+
+static void blit_hw(const uint8_t *src) {
+	if (blit_palette_dirty) {
+		for (int i = 0; i < 256; i++) BLIT_PALETTE(i) = pal_rgb565x2[i] & 0xffff;
+		blit_palette_dirty = 0;
+	}
+	BLIT_SRC = (uint32_t)(uintptr_t)src;
+	BLIT_SRC_STRIDE = SRC_W;
+	BLIT_WIDTH = SRC_W;
+	BLIT_HEIGHT = SRC_H;
+	BLIT_DST = FB_BASE + (DST_Y0 * FB_WIDTH + DST_X0) * 2;
+	BLIT_DST_STRIDE = FB_WIDTH * 2;
+	BLIT_SCALE = SCALE;
+	BLIT_CTRL = 1;
+	/* synchronous: Quake renders the next frame into the same buffer */
+	while (BLIT_STATUS & 1) {
+	}
 }
 
 void QG_DrawFrame(void *pixels) {
 	uint64_t t0 = time_us();
 	const uint8_t *src = pixels;
-	for (int y = 0; y < SRC_H; y++) {
+	if (use_blitter) blit_hw(src);
+	else for (int y = 0; y < SRC_H; y++) {
 		volatile uint32_t *row0 = (volatile uint32_t *)(FB_BASE + ((DST_Y0 + y * SCALE) * FB_WIDTH + DST_X0) * 2);
 		volatile uint32_t *row1 = row0 + FB_WIDTH / 2;
 		for (int x = 0; x < SRC_W; x++) {
@@ -274,6 +315,8 @@ int main(void) {
 	if (i && i + 1 < com_argc) stats_interval = Q_atoi(com_argv[i + 1]);
 	exit_after_timedemo = COM_CheckParm("-qgexit") != 0;
 	exit_at_timedemo_start = COM_CheckParm("-qgexitstart") != 0;
+	use_blitter = COM_CheckParm("-qgblit") != 0;
+	printf("blit: %s\n", use_blitter ? "palette blitter (DMA)" : "CPU");
 
 	uint64_t t0 = time_us();
 	Host_Init(&parms);

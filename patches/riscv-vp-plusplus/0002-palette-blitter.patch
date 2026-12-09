@@ -1,0 +1,247 @@
+diff --git a/vp/src/platform/common/palette_blitter.h b/vp/src/platform/common/palette_blitter.h
+new file mode 100644
+index 00000000..5931f6ce
+--- /dev/null
++++ b/vp/src/platform/common/palette_blitter.h
+@@ -0,0 +1,179 @@
++#ifndef RISCV_VP_PALETTE_BLITTER_H
++#define RISCV_VP_PALETTE_BLITTER_H
++
++/*
++ * Palette blitter (quake-riscv-vpp project): a DMA engine that converts an 8-bit indexed
++ * picture in RAM to RGB565 through a 256-entry palette RAM and writes it, optionally scaled
++ * 2x in both directions, into a framebuffer. It replaces the CPU loop of QG_DrawFrame.
++ *
++ * Register map (32-bit accesses):
++ *   0x000 CTRL        write 1: start (ignored while busy)
++ *   0x004 STATUS      bit 0: busy
++ *   0x008 SRC         source address (8-bit pixels)
++ *   0x00C SRC_STRIDE  source line length in bytes
++ *   0x010 WIDTH       source width in pixels
++ *   0x014 HEIGHT      source height in pixels
++ *   0x018 DST         destination address (RGB565)
++ *   0x01C DST_STRIDE  destination line length in bytes
++ *   0x020 SCALE       1 or 2
++ *   0x024 LAST_CYCLES modelled duration of the last blit in clock cycles (read-only)
++ *   0x028 COUNT       number of finished blits (read-only)
++ *   0x400 PALETTE     256 x 32 bit, RGB565 in bits 15..0
++ *
++ * Timing model (approximately-timed, per source line, 100 MHz like the core):
++ *   - a bus with BUS_BYTES bytes per cycle; each burst costs BURST_SETUP cycles plus
++ *     ceil(bytes / BUS_BYTES) cycles,
++ *   - one read burst for the source line, SCALE write bursts for the destination lines,
++ *   - the palette lookup is pipelined (1 pixel/cycle) and overlaps the write bursts:
++ *     line cycles = read + max(writes, WIDTH).
++ *   The delays annotated by the target devices (memory, framebuffer) are added as well.
++ * The data is moved with real TLM transactions over the system bus, so the guest sees the
++ * result in the framebuffer exactly as if the CPU had written it.
++ */
++
++#include <tlm_utils/simple_initiator_socket.h>
++#include <tlm_utils/simple_target_socket.h>
++
++#include <algorithm>
++#include <cstring>
++#include <systemc>
++#include <vector>
++
++class PaletteBlitter : public sc_core::sc_module {
++   public:
++	tlm_utils::simple_target_socket<PaletteBlitter> tsock;
++	tlm_utils::simple_initiator_socket<PaletteBlitter> isock;
++
++	static constexpr unsigned BUS_BYTES = 4;   /* 32-bit system bus */
++	static constexpr unsigned BURST_SETUP = 4; /* cycles per burst (address phase, arbitration) */
++
++	SC_HAS_PROCESS(PaletteBlitter);
++
++	PaletteBlitter(sc_core::sc_module_name, sc_core::sc_time clock_cycle = sc_core::sc_time(10, sc_core::SC_NS))
++	    : clock_cycle(clock_cycle) {
++		tsock.register_b_transport(this, &PaletteBlitter::transport);
++		std::memset(palette, 0, sizeof(palette));
++		SC_THREAD(run);
++	}
++
++   private:
++	sc_core::sc_time clock_cycle;
++	sc_core::sc_event start_event;
++	bool busy = false;
++	uint32_t src = 0, src_stride = 0, width = 0, height = 0, dst = 0, dst_stride = 0, scale = 1;
++	uint32_t last_cycles = 0, count = 0;
++	uint32_t palette[256];
++
++	void transport(tlm::tlm_generic_payload &trans, sc_core::sc_time &delay) {
++		uint64_t addr = trans.get_address();
++		uint32_t *data = (uint32_t *)trans.get_data_ptr();
++		trans.set_response_status(tlm::TLM_OK_RESPONSE);
++		delay += clock_cycle; /* register access: 1 cycle */
++		if (trans.get_data_length() != 4 || (addr & 3)) {
++			trans.set_response_status(tlm::TLM_GENERIC_ERROR_RESPONSE);
++			return;
++		}
++		if (addr >= 0x400 && addr < 0x800) {
++			if (trans.is_write())
++				palette[(addr - 0x400) / 4] = *data & 0xffff;
++			else
++				*data = palette[(addr - 0x400) / 4];
++			return;
++		}
++		uint32_t *reg = nullptr;
++		switch (addr) {
++			case 0x008: reg = &src; break;
++			case 0x00C: reg = &src_stride; break;
++			case 0x010: reg = &width; break;
++			case 0x014: reg = &height; break;
++			case 0x018: reg = &dst; break;
++			case 0x01C: reg = &dst_stride; break;
++			case 0x020: reg = &scale; break;
++			case 0x000:
++				if (trans.is_write()) {
++					if ((*data & 1) && !busy) {
++						busy = true;
++						/* the start becomes effective at the initiator's local time */
++						start_event.notify(delay);
++					}
++				} else {
++					*data = 0;
++				}
++				return;
++			case 0x004:
++				if (trans.is_read())
++					*data = busy ? 1 : 0;
++				return;
++			case 0x024:
++				if (trans.is_read())
++					*data = last_cycles;
++				return;
++			case 0x028:
++				if (trans.is_read())
++					*data = count;
++				return;
++			default:
++				trans.set_response_status(tlm::TLM_ADDRESS_ERROR_RESPONSE);
++				return;
++		}
++		if (trans.is_write()) {
++			if (!busy)
++				*reg = *data;
++		} else {
++			*data = *reg;
++		}
++	}
++
++	static uint64_t burst_cycles(uint64_t bytes) {
++		return BURST_SETUP + (bytes + BUS_BYTES - 1) / BUS_BYTES;
++	}
++
++	void bus_access(tlm::tlm_command cmd, uint64_t addr, uint8_t *buf, unsigned len, sc_core::sc_time &delay) {
++		tlm::tlm_generic_payload trans;
++		trans.set_command(cmd);
++		trans.set_address(addr);
++		trans.set_data_ptr(buf);
++		trans.set_data_length(len);
++		trans.set_streaming_width(len);
++		trans.set_byte_enable_ptr(nullptr);
++		trans.set_dmi_allowed(false);
++		trans.set_response_status(tlm::TLM_INCOMPLETE_RESPONSE);
++		isock->b_transport(trans, delay);
++		if (trans.get_response_status() != tlm::TLM_OK_RESPONSE)
++			SC_REPORT_WARNING("PaletteBlitter", "bus error during blit");
++	}
++
++	void run() {
++		std::vector<uint8_t> line;
++		std::vector<uint16_t> out;
++		while (true) {
++			sc_core::wait(start_event);
++			const uint32_t s = (scale == 2) ? 2 : 1;
++			line.resize(width);
++			out.resize((size_t)width * s);
++			uint64_t cycles = 0;
++			sc_core::sc_time target_delay = sc_core::SC_ZERO_TIME;
++			for (uint32_t y = 0; y < height; y++) {
++				bus_access(tlm::TLM_READ_COMMAND, src + (uint64_t)y * src_stride, line.data(), width, target_delay);
++				if (s == 2) {
++					for (uint32_t x = 0; x < width; x++) out[2 * x] = out[2 * x + 1] = palette[line[x]];
++				} else {
++					for (uint32_t x = 0; x < width; x++) out[x] = palette[line[x]];
++				}
++				uint64_t writes = 0;
++				for (uint32_t r = 0; r < s; r++) {
++					bus_access(tlm::TLM_WRITE_COMMAND, dst + ((uint64_t)y * s + r) * dst_stride, (uint8_t *)out.data(),
++					           width * s * 2, target_delay);
++					writes += burst_cycles((uint64_t)width * s * 2);
++				}
++				cycles += burst_cycles(width) + std::max<uint64_t>(writes, width);
++			}
++			sc_core::wait(clock_cycle * (double)cycles + target_delay);
++			last_cycles = (uint32_t)cycles;
++			count++;
++			busy = false;
++		}
++	}
++};
++
++#endif /* RISCV_VP_PALETTE_BLITTER_H */
+diff --git a/vp/src/platform/linux/linux_main.cpp b/vp/src/platform/linux/linux_main.cpp
+index 46d6ddda..d027cb9d 100644
+--- a/vp/src/platform/linux/linux_main.cpp
++++ b/vp/src/platform/linux/linux_main.cpp
+@@ -69,6 +69,7 @@
+ #include "platform/common/spi_sd_card.h"
+ #include "platform/common/tagged_memory.h"
+ #include "platform/common/vncsimplefb.h"
++#include "platform/common/palette_blitter.h" /* quake-riscv-vpp */
+ #include "platform/common/vncsimpleinputkbd.h"
+ #include "platform/common/vncsimpleinputptr.h"
+ #include "prci.h"
+@@ -150,6 +151,8 @@ struct LinuxOptions : public Options {
+ 	addr_t vncsimpleinputptr_end_addr = 0x12000fff;
+ 	addr_t vncsimpleinputkbd_start_addr = 0x12001000;
+ 	addr_t vncsimpleinputkbd_end_addr = 0x12001fff;
++	addr_t palette_blitter_start_addr = 0x13000000; /* quake-riscv-vpp */
++	addr_t palette_blitter_end_addr = 0x13000fff;
+ 	addr_t mram_root_start_addr = 0x40000000;
+ 	addr_t mram_root_size = 1024u * 1024u * (unsigned int)(MRAM_SIZE_MB);
+ 	addr_t mram_root_end_addr = mram_root_start_addr + mram_root_size - 1;
+@@ -311,7 +314,7 @@ int sc_main(int argc, char **argv) {
+ 	if (opt.use_debug_bus) {
+ 		debug_bus = new NetTrace(opt.debug_bus_port);
+ 	}
+-	SimpleBus<NUM_CORES + 1, 20> bus("SimpleBus", debug_bus, opt.break_on_transaction);
++	SimpleBus<NUM_CORES + 2, 21> bus("SimpleBus", debug_bus, opt.break_on_transaction);
+ 	SyscallHandler sys("SyscallHandler");
+ 	SIFIVE_PLIC plic("PLIC", true, NUM_CORES, 53);
+ 	LWRT_CLINT<NUM_CORES> clint("CLINT");
+@@ -333,6 +336,7 @@ int sc_main(int argc, char **argv) {
+ 	VNCSimpleFB vncsimplefb("VNCSimpleFB", vncServer);
+ 	VNCSimpleInputPtr vncsimpleinputptr("VNCSimpleInputPtr", vncServer, 10);
+ 	VNCSimpleInputKbd vncsimpleinputkbd("VNCSimpleInputKbd", vncServer, 11);
++	PaletteBlitter palette_blitter("PaletteBlitter"); /* quake-riscv-vpp */
+ 	DebugMemoryInterface dbg_if("DebugMemoryInterface");
+ 	MemoryMappedFile mramRoot("MRAM_Root", opt.mram_root_image, opt.mram_root_size);
+ 	MemoryMappedFile mramData("MRAM_Data", opt.mram_data_image, opt.mram_data_size);
+@@ -402,6 +406,7 @@ int sc_main(int argc, char **argv) {
+ 	bus.ports[17] = new PortMapping(opt.mram_root_start_addr, opt.mram_root_end_addr, mramRoot);
+ 	bus.ports[18] = new PortMapping(opt.mram_data_start_addr, opt.mram_data_end_addr, mramData);
+ 	bus.ports[19] = new PortMapping(opt.i2c_start_addr, opt.i2c_end_addr, i2c);
++	bus.ports[20] = new PortMapping(opt.palette_blitter_start_addr, opt.palette_blitter_end_addr, palette_blitter);
+ 	bus.mapping_complete();
+ 
+ 	// connect TLM sockets
+@@ -409,6 +414,7 @@ int sc_main(int argc, char **argv) {
+ 		cores[i]->memif.isock.bind(bus.tsocks[i]);
+ 	}
+ 	dbg_if.isock.bind(bus.tsocks[NUM_CORES]);
++	palette_blitter.isock.bind(bus.tsocks[NUM_CORES + 1]);
+ 	bus.isocks[0].bind(mem.tsock);
+ 	bus.isocks[1].bind(clint.tsock);
+ 	bus.isocks[2].bind(sys.tsock);
+@@ -429,6 +435,7 @@ int sc_main(int argc, char **argv) {
+ 	bus.isocks[17].bind(mramRoot.tsock);
+ 	bus.isocks[18].bind(mramData.tsock);
+ 	bus.isocks[19].bind(i2c.tsock);
++	bus.isocks[20].bind(palette_blitter.tsock);
+ 
+ 	// connect interrupt signals/communication
+ 	for (size_t i = 0; i < NUM_CORES; i++) {

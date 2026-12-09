@@ -42,7 +42,10 @@ else
   $(error XLEN must be 32 or 64)
 endif
 
-BUILD   := build/rv$(XLEN)
+# FASTMATH=0: link newlib's libm floor/ceil/sqrt instead of apps/quake/fastmath.c (for comparisons);
+# that build goes to build/rv<XLEN>-libm/
+FASTMATH ?= 1
+BUILD   := build/rv$(XLEN)$(if $(filter 0,$(FASTMATH)),-libm)
 VP_DIR  := third_party/riscv-vp-plusplus
 VP_BIN  := $(VP_DIR)/vp/build/bin
 
@@ -65,13 +68,13 @@ QG_DIR    := third_party/quakegeneric/source
 QG_ENGINE := $(filter-out sys_null.o,$(shell sed -n '/^OBJS =/,/^$$/p' $(QG_DIR)/makefile \
                | tr -d '\\' | tr ' \t' '\n\n' | grep 'OBJEXT' | sed 's/$$(OBJEXT)/.o/'))
 QG_SRCS   := $(patsubst %.o,$(QG_DIR)/%.c,$(QG_ENGINE))
-QUAKE_SRCS := apps/quake/qg_vp.c apps/quake/sys_vp.c
+QUAKE_SRCS := apps/quake/qg_vp.c apps/quake/sys_vp.c $(if $(filter 0,$(FASTMATH)),,apps/quake/fastmath.c)
 QUAKE_OBJS := $(patsubst %,$(BUILD)/%.o,$(QG_SRCS) $(QUAKE_SRCS))
 # legacy code: no strict aliasing, common symbols, no warnings for the engine itself
 QUAKE_CFLAGS := $(ARCHFLAGS) -O2 -g -std=gnu99 -fno-strict-aliasing -fcommon -ffunction-sections \
                 -fdata-sections -Ibsp -I$(QG_DIR)
 
-.PHONY: all hello quake vp run-hello run-quake clean disasm-hello data-shareware data-full
+.PHONY: all hello quake mathtest run-mathtest vp run-hello run-quake clean disasm-hello data-shareware data-full
 
 all: hello quake
 
@@ -81,15 +84,34 @@ $(BUILD)/hello.elf: $(BSP_OBJS) $(HELLO_OBJS) bsp/link.ld
 	$(CC) $(LDFLAGS) -o $@ $(BSP_OBJS) $(HELLO_OBJS) $(LDLIBS)
 	$(SIZE) $@
 
+# fastmath.c compiled with fm_ prefixes, compared bit by bit with newlib's libm on the VP
+MATHTEST_OBJS := $(BUILD)/apps/mathtest/main.c.o $(BUILD)/apps/mathtest/fastmath_fm.o
+FM_RENAME := -Dfloor=fm_floor -Dceil=fm_ceil -Dsqrt=fm_sqrt -Dfloorf=fm_floorf -Dceilf=fm_ceilf -Dsqrtf=fm_sqrtf
+
+mathtest: $(BUILD)/mathtest.elf
+
+$(BUILD)/apps/mathtest/fastmath_fm.o: apps/quake/fastmath.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -fno-builtin $(FM_RENAME) -c -o $@ $<
+
+$(BUILD)/mathtest.elf: $(BSP_OBJS) $(MATHTEST_OBJS) bsp/link.ld
+	$(CC) $(LDFLAGS) -o $@ $(BSP_OBJS) $(MATHTEST_OBJS) $(LDLIBS)
+
+run-mathtest: $(BUILD)/mathtest.elf
+	scripts/run-vp.sh --xlen $(XLEN) --fast $< --vnc-port 5960
+
 quake: $(BUILD)/quake.elf
 
 $(BUILD)/quake.elf: $(BSP_OBJS) $(QUAKE_OBJS) bsp/link.ld
 	$(CC) $(LDFLAGS) -o $@ $(BSP_OBJS) $(QUAKE_OBJS) $(LDLIBS)
 	$(SIZE) $@
 
+# FASTMATH=1: the engine calls the hardware-double sin/cos of apps/quake/fastmath.c
+QG_MATH_DEFS := $(if $(filter 0,$(FASTMATH)),,-Dsin=qg_sin -Dcos=qg_cos)
+
 $(BUILD)/$(QG_DIR)/%.c.o: $(QG_DIR)/%.c
 	@mkdir -p $(dir $@)
-	$(CC) $(QUAKE_CFLAGS) -w -MMD -c -o $@ $<
+	$(CC) $(QUAKE_CFLAGS) $(QG_MATH_DEFS) -w -MMD -c -o $@ $<
 
 $(BUILD)/apps/quake/%.c.o: apps/quake/%.c
 	@mkdir -p $(dir $@)
@@ -114,8 +136,10 @@ run-hello: $(BUILD)/hello.elf
 
 # ---- game data images (QVFS, mapped into the MRAM) ----
 # Paths to the original game files; override on the command line if needed.
-QUAKE_SHAREWARE ?= $(HOME)/Games/Quake-Shareware/ID1
 QUAKE_FULL      ?= $(HOME)/Games/Heroic/Quake/Id1
+# The shareware PAK0.PAK (v1.06) is byte-identical to the PAK0.PAK of the full version,
+# so the full version's directory is used if no separate shareware directory exists.
+QUAKE_SHAREWARE ?= $(if $(wildcard $(HOME)/Games/Quake-Shareware/ID1/PAK0.PAK),$(HOME)/Games/Quake-Shareware/ID1,$(QUAKE_FULL))
 # extra command line for Quake (stored as quake.args in the image)
 QUAKE_ARGS      ?=
 

@@ -1,0 +1,3923 @@
+{
+ "total": {
+  "instr": 4711639268,
+  "core_ps": 95562580230000,
+  "sim_ps": 95755988900000
+ },
+ "frames": 969,
+ "functions": [
+  {
+   "function": "D_DrawSpans8",
+   "samples": 79886312,
+   "instr": 1185815739,
+   "core_ps": 23110296450000,
+   "sim_ps": 23176141770000
+  },
+  {
+   "function": "QG_DrawFrame",
+   "samples": 74421137,
+   "instr": 671230156,
+   "core_ps": 15643361380000,
+   "sim_ps": 15643521700000
+  },
+  {
+   "function": "R_DrawSurfaceBlock8_mip0",
+   "samples": 34668120,
+   "instr": 425757890,
+   "core_ps": 8993831390000,
+   "sim_ps": 9034032350000
+  },
+  {
+   "function": "R_DrawSurfaceBlock8_mip1",
+   "samples": 21670110,
+   "instr": 297190009,
+   "core_ps": 6352913980000,
+   "sim_ps": 6361243460000
+  },
+  {
+   "function": "D_DrawZSpans",
+   "samples": 31235165,
+   "instr": 310970891,
+   "core_ps": 4633064320000,
+   "sim_ps": 4636468040000
+  },
+  {
+   "function": "D_PolysetDrawSpans8",
+   "samples": 7942473,
+   "instr": 184843833,
+   "core_ps": 4003723920000,
+   "sim_ps": 4013253780000
+  },
+  {
+   "function": "R_LeadingEdge",
+   "samples": 12828225,
+   "instr": 116107021,
+   "core_ps": 2767232140000,
+   "sim_ps": 2767273640000
+  },
+  {
+   "function": "D_PolysetScanLeftEdge",
+   "samples": 2109171,
+   "instr": 96468192,
+   "core_ps": 2566659780000,
+   "sim_ps": 2566689820000
+  },
+  {
+   "function": "__muldf3",
+   "samples": 7743314,
+   "instr": 133863605,
+   "core_ps": 2475420570000,
+   "sim_ps": 2475434750000
+  },
+  {
+   "function": "D_DrawTurbulent8Span",
+   "samples": 2581355,
+   "instr": 94248704,
+   "core_ps": 2192650190000,
+   "sim_ps": 2192768390000
+  },
+  {
+   "function": "R_RenderFace",
+   "samples": 6935117,
+   "instr": 86835108,
+   "core_ps": 1894195440000,
+   "sim_ps": 1916417040000
+  },
+  {
+   "function": "R_TrailingEdge.part.0",
+   "samples": 6702189,
+   "instr": 60301040,
+   "core_ps": 1786985840000,
+   "sim_ps": 1787117360000
+  },
+  {
+   "function": "R_EmitEdge",
+   "samples": 5142489,
+   "instr": 87338059,
+   "core_ps": 1517023960000,
+   "sim_ps": 1520087360000
+  },
+  {
+   "function": "__adddf3",
+   "samples": 13278330,
+   "instr": 100127760,
+   "core_ps": 1387999140000,
+   "sim_ps": 1388008660000
+  },
+  {
+   "function": "R_GenerateSpans",
+   "samples": 13129770,
+   "instr": 61107475,
+   "core_ps": 1293622090000,
+   "sim_ps": 1293623530000
+  },
+  {
+   "function": "R_RecursiveWorldNode",
+   "samples": 4842402,
+   "instr": 72518115,
+   "core_ps": 1276241880000,
+   "sim_ps": 1279007760000
+  },
+  {
+   "function": "R_StepActiveU",
+   "samples": 1467634,
+   "instr": 40030223,
+   "core_ps": 1243730120000,
+   "sim_ps": 1243738280000
+  },
+  {
+   "function": "D_RasterizeAliasPolySmooth",
+   "samples": 981470,
+   "instr": 30892717,
+   "core_ps": 799312630000,
+   "sim_ps": 799372030000
+  },
+  {
+   "function": "R_DrawSurfaceBlock8_mip2",
+   "samples": 1976002,
+   "instr": 34197964,
+   "core_ps": 737773990000,
+   "sim_ps": 738552070000
+  },
+  {
+   "function": "ceil",
+   "samples": 2866041,
+   "instr": 37149265,
+   "core_ps": 717936160000,
+   "sim_ps": 717936160000
+  },
+  {
+   "function": "__subdf3",
+   "samples": 5883939,
+   "instr": 46729573,
+   "core_ps": 630956950000,
+   "sim_ps": 630977030000
+  },
+  {
+   "function": "R_ClipEdge",
+   "samples": 3561979,
+   "instr": 47946229,
+   "core_ps": 624677650000,
+   "sim_ps": 625023290000
+  },
+  {
+   "function": "D_DrawNonSubdiv",
+   "samples": 835667,
+   "instr": 18326013,
+   "core_ps": 493313690000,
+   "sim_ps": 494084730000
+  },
+  {
+   "function": "D_PolysetCalcGradients",
+   "samples": 415326,
+   "instr": 22566046,
+   "core_ps": 434707880000,
+   "sim_ps": 434800600000
+  },
+  {
+   "function": "R_AliasTransformAndProjectFinalVerts",
+   "samples": 434000,
+   "instr": 24163428,
+   "core_ps": 426286140000,
+   "sim_ps": 426490540000
+  },
+  {
+   "function": "D_PolysetRecursiveTriangle",
+   "samples": 1361979,
+   "instr": 21034017,
+   "core_ps": 415398570000,
+   "sim_ps": 416059930000
+  },
+  {
+   "function": "R_BuildLightMap",
+   "samples": 3260455,
+   "instr": 15830534,
+   "core_ps": 370434390000,
+   "sim_ps": 370566830000
+  },
+  {
+   "function": "D_PolysetDraw",
+   "samples": 471750,
+   "instr": 12030133,
+   "core_ps": 313253510000,
+   "sim_ps": 313432150000
+  },
+  {
+   "function": "TransformVector",
+   "samples": 802732,
+   "instr": 29701084,
+   "core_ps": 297010840000,
+   "sim_ps": 297068320000
+  },
+  {
+   "function": "D_DrawSubdiv",
+   "samples": 425649,
+   "instr": 9388068,
+   "core_ps": 245847110000,
+   "sim_ps": 246243210000
+  },
+  {
+   "function": "R_AliasClipTriangle",
+   "samples": 924934,
+   "instr": 9764768,
+   "core_ps": 244344380000,
+   "sim_ps": 244363080000
+  },
+  {
+   "function": "R_RecursiveClipBPoly",
+   "samples": 630663,
+   "instr": 13847908,
+   "core_ps": 232861900000,
+   "sim_ps": 232995200000
+  },
+  {
+   "function": "R_InsertNewEdges",
+   "samples": 1044323,
+   "instr": 7589890,
+   "core_ps": 229099870000,
+   "sim_ps": 229191910000
+  },
+  {
+   "function": "R_AliasPreparePoints",
+   "samples": 1155540,
+   "instr": 11247229,
+   "core_ps": 226684840000,
+   "sim_ps": 227862220000
+  },
+  {
+   "function": "__gtdf2",
+   "samples": 4216809,
+   "instr": 22770823,
+   "core_ps": 227708230000,
+   "sim_ps": 227708330000
+  },
+  {
+   "function": "Turbulent8",
+   "samples": 851150,
+   "instr": 13070100,
+   "core_ps": 219643480000,
+   "sim_ps": 219787520000
+  },
+  {
+   "function": "R_AliasClip",
+   "samples": 763001,
+   "instr": 8522286,
+   "core_ps": 197356800000,
+   "sim_ps": 197357680000
+  },
+  {
+   "function": "R_AliasTransformFinalVert",
+   "samples": 211243,
+   "instr": 11398616,
+   "core_ps": 189175760000,
+   "sim_ps": 194524160000
+  },
+  {
+   "function": "D_DrawParticle",
+   "samples": 436297,
+   "instr": 12922160,
+   "core_ps": 178123270000,
+   "sim_ps": 179595570000
+  },
+  {
+   "function": "R_AddDynamicLights",
+   "samples": 1683422,
+   "instr": 14864872,
+   "core_ps": 172749820000,
+   "sim_ps": 172784360000
+  },
+  {
+   "function": "R_ScanEdges",
+   "samples": 808135,
+   "instr": 5720772,
+   "core_ps": 158458650000,
+   "sim_ps": 158509390000
+  },
+  {
+   "function": "R_CleanupSpan",
+   "samples": 288943,
+   "instr": 5485009,
+   "core_ps": 149681830000,
+   "sim_ps": 149700410000
+  },
+  {
+   "function": "D_PolysetSetUpForLineScan",
+   "samples": 424360,
+   "instr": 7927737,
+   "core_ps": 140921130000,
+   "sim_ps": 142892450000
+  },
+  {
+   "function": "R_Alias_clip_bottom",
+   "samples": 551252,
+   "instr": 8904840,
+   "core_ps": 142477440000,
+   "sim_ps": 142479240000
+  },
+  {
+   "function": "RecursiveLightPoint",
+   "samples": 583449,
+   "instr": 9324082,
+   "core_ps": 135251800000,
+   "sim_ps": 136020960000
+  },
+  {
+   "function": "__kernel_cos",
+   "samples": 842454,
+   "instr": 6188044,
+   "core_ps": 135979090000,
+   "sim_ps": 135979090000
+  },
+  {
+   "function": "CL_ParseUpdate",
+   "samples": 923605,
+   "instr": 7021981,
+   "core_ps": 122230200000,
+   "sim_ps": 122388340000
+  },
+  {
+   "function": "D_CalcGradients",
+   "samples": 244283,
+   "instr": 8549923,
+   "core_ps": 120309550000,
+   "sim_ps": 120935230000
+  },
+  {
+   "function": "Q_memcpy",
+   "samples": 1067993,
+   "instr": 5478720,
+   "core_ps": 116785740000,
+   "sim_ps": 116802980000
+  },
+  {
+   "function": "__kernel_sin",
+   "samples": 704342,
+   "instr": 5275616,
+   "core_ps": 108251540000,
+   "sim_ps": 108251540000
+  },
+  {
+   "function": "D_CacheSurface",
+   "samples": 234241,
+   "instr": 4156292,
+   "core_ps": 106382310000,
+   "sim_ps": 107364830000
+  },
+  {
+   "function": "D_SpriteDrawSpans",
+   "samples": 528781,
+   "instr": 5843756,
+   "core_ps": 106334220000,
+   "sim_ps": 106354120000
+  },
+  {
+   "function": "memcpy",
+   "samples": 617845,
+   "instr": 4504209,
+   "core_ps": 99040260000,
+   "sim_ps": 105287230000
+  },
+  {
+   "function": "D_PolysetDrawFinalVerts",
+   "samples": 306584,
+   "instr": 3935247,
+   "core_ps": 91842150000,
+   "sim_ps": 92790650000
+  },
+  {
+   "function": "D_DrawSurfaces",
+   "samples": 531931,
+   "instr": 4879714,
+   "core_ps": 91063960000,
+   "sim_ps": 92589580000
+  },
+  {
+   "function": "CL_RelinkEntities",
+   "samples": 644748,
+   "instr": 5961629,
+   "core_ps": 92229620000,
+   "sim_ps": 92540720000
+  },
+  {
+   "function": "__ieee754_rem_pio2",
+   "samples": 476010,
+   "instr": 4025025,
+   "core_ps": 87891630000,
+   "sim_ps": 87893510000
+  },
+  {
+   "function": "rand",
+   "samples": 130247,
+   "instr": 2735187,
+   "core_ps": 83358080000,
+   "sim_ps": 83902800000
+  },
+  {
+   "function": "R_DrawParticles",
+   "samples": 642387,
+   "instr": 5934389,
+   "core_ps": 78933850000,
+   "sim_ps": 82336490000
+  },
+  {
+   "function": "R_DrawSurface",
+   "samples": 204916,
+   "instr": 3547422,
+   "core_ps": 79518800000,
+   "sim_ps": 80093640000
+  },
+  {
+   "function": "FloorDivMod",
+   "samples": 232088,
+   "instr": 3214525,
+   "core_ps": 72683110000,
+   "sim_ps": 72683110000
+  },
+  {
+   "function": "R_AliasCheckBBox",
+   "samples": 610281,
+   "instr": 5173268,
+   "core_ps": 72357080000,
+   "sim_ps": 72506940000
+  },
+  {
+   "function": "V_UpdatePalette",
+   "samples": 137729,
+   "instr": 2608703,
+   "core_ps": 71129540000,
+   "sim_ps": 71136660000
+  },
+  {
+   "function": "R_SplitEntityOnNode2",
+   "samples": 464395,
+   "instr": 3310957,
+   "core_ps": 66518020000,
+   "sim_ps": 66740840000
+  },
+  {
+   "function": "Draw_Character.part.0",
+   "samples": 802413,
+   "instr": 2696691,
+   "core_ps": 65024280000,
+   "sim_ps": 65038440000
+  },
+  {
+   "function": "floor",
+   "samples": 435763,
+   "instr": 3487854,
+   "core_ps": 59303580000,
+   "sim_ps": 59303700000
+  },
+  {
+   "function": "R_MarkLights",
+   "samples": 383687,
+   "instr": 2864108,
+   "core_ps": 58051940000,
+   "sim_ps": 58365020000
+  },
+  {
+   "function": "Draw_TransPic",
+   "samples": 508962,
+   "instr": 2440929,
+   "core_ps": 58043220000,
+   "sim_ps": 58058620000
+  },
+  {
+   "function": "AngleVectors",
+   "samples": 150715,
+   "instr": 2906619,
+   "core_ps": 51027210000,
+   "sim_ps": 51058250000
+  },
+  {
+   "function": "R_AliasProjectFinalVert",
+   "samples": 135394,
+   "instr": 3655638,
+   "core_ps": 48741840000,
+   "sim_ps": 48777480000
+  },
+  {
+   "function": "R_ConcatTransforms",
+   "samples": 36884,
+   "instr": 4684268,
+   "core_ps": 46842680000,
+   "sim_ps": 46842680000
+  },
+  {
+   "function": "D_PolysetUpdateTables",
+   "samples": 624879,
+   "instr": 2522971,
+   "core_ps": 44225200000,
+   "sim_ps": 44225680000
+  },
+  {
+   "function": "R_AliasTransformVector",
+   "samples": 103648,
+   "instr": 4042272,
+   "core_ps": 40422720000,
+   "sim_ps": 40422720000
+  },
+  {
+   "function": "__clzsi2",
+   "samples": 530559,
+   "instr": 3057926,
+   "core_ps": 36692900000,
+   "sim_ps": 36693500000
+  },
+  {
+   "function": "R_AliasSetUpTransform",
+   "samples": 140794,
+   "instr": 2878280,
+   "core_ps": 33208880000,
+   "sim_ps": 33295120000
+  },
+  {
+   "function": "R_MarkLeaves",
+   "samples": 162178,
+   "instr": 1518626,
+   "core_ps": 29303420000,
+   "sim_ps": 29371380000
+  },
+  {
+   "function": "R_DrawEntitiesOnList",
+   "samples": 228970,
+   "instr": 2007379,
+   "core_ps": 28454520000,
+   "sim_ps": 28843560000
+  },
+  {
+   "function": "R_RenderBmodelFace",
+   "samples": 116760,
+   "instr": 1326855,
+   "core_ps": 28304130000,
+   "sim_ps": 28470370000
+  },
+  {
+   "function": "R_RotateBmodel",
+   "samples": 113151,
+   "instr": 1634415,
+   "core_ps": 26152200000,
+   "sim_ps": 26186400000
+  },
+  {
+   "function": "R_DrawBEntitiesOnList.part.0",
+   "samples": 219567,
+   "instr": 1814299,
+   "core_ps": 25040980000,
+   "sim_ps": 25346800000
+  },
+  {
+   "function": "__fixdfsi",
+   "samples": 379568,
+   "instr": 2195721,
+   "core_ps": 21957210000,
+   "sim_ps": 21957210000
+  },
+  {
+   "function": "R_TextureAnimation",
+   "samples": 175507,
+   "instr": 889395,
+   "core_ps": 21356240000,
+   "sim_ps": 21637100000
+  },
+  {
+   "function": "BoxOnPlaneSide",
+   "samples": 192726,
+   "instr": 1802154,
+   "core_ps": 21613650000,
+   "sim_ps": 21622090000
+  },
+  {
+   "function": "D_PolysetSetEdgeTable",
+   "samples": 233192,
+   "instr": 1517284,
+   "core_ps": 21184480000,
+   "sim_ps": 21184480000
+  },
+  {
+   "function": "R_DrawSurfaceBlock8_mip3",
+   "samples": 28064,
+   "instr": 796828,
+   "core_ps": 20301040000,
+   "sim_ps": 20318560000
+  },
+  {
+   "function": "R_ParticleExplosion",
+   "samples": 165941,
+   "instr": 1563968,
+   "core_ps": 19444840000,
+   "sim_ps": 20009120000
+  },
+  {
+   "function": "R_BmodelCheckBBox",
+   "samples": 65087,
+   "instr": 1449200,
+   "core_ps": 19973690000,
+   "sim_ps": 19973910000
+  },
+  {
+   "function": "cos",
+   "samples": 244502,
+   "instr": 1332202,
+   "core_ps": 19110190000,
+   "sim_ps": 19110310000
+  },
+  {
+   "function": "sin",
+   "samples": 279725,
+   "instr": 1434965,
+   "core_ps": 18792890000,
+   "sim_ps": 18792890000
+  },
+  {
+   "function": "R_DrawSolidClippedSubmodelPolygons",
+   "samples": 56037,
+   "instr": 954926,
+   "core_ps": 17341880000,
+   "sim_ps": 17432960000
+  },
+  {
+   "function": "R_TransformFrustum",
+   "samples": 61928,
+   "instr": 1599480,
+   "core_ps": 15994800000,
+   "sim_ps": 15994800000
+  },
+  {
+   "function": "memset",
+   "samples": 21899,
+   "instr": 451502,
+   "core_ps": 15911780000,
+   "sim_ps": 15926920000
+  },
+  {
+   "function": "R_ConcatRotations",
+   "samples": 16864,
+   "instr": 1534624,
+   "core_ps": 15346240000,
+   "sim_ps": 15346240000
+  },
+  {
+   "function": "Cache_Check",
+   "samples": 18448,
+   "instr": 516544,
+   "core_ps": 14573920000,
+   "sim_ps": 15010800000
+  },
+  {
+   "function": "R_AnimateLight",
+   "samples": 108416,
+   "instr": 835384,
+   "core_ps": 14703920000,
+   "sim_ps": 14704920000
+  },
+  {
+   "function": "R_EmitCachedEdge",
+   "samples": 198596,
+   "instr": 912674,
+   "core_ps": 13913390000,
+   "sim_ps": 13983390000
+  },
+  {
+   "function": "R_Alias_clip_z",
+   "samples": 51492,
+   "instr": 753720,
+   "core_ps": 13574040000,
+   "sim_ps": 13574640000
+  },
+  {
+   "function": "D_SCAlloc",
+   "samples": 56943,
+   "instr": 567803,
+   "core_ps": 12996300000,
+   "sim_ps": 13229040000
+  },
+  {
+   "function": "R_AliasDrawModel",
+   "samples": 53070,
+   "instr": 537218,
+   "core_ps": 11582240000,
+   "sim_ps": 11594420000
+  },
+  {
+   "function": "R_Alias_clip_right",
+   "samples": 41429,
+   "instr": 690806,
+   "core_ps": 11363000000,
+   "sim_ps": 11367700000
+  },
+  {
+   "function": "Mod_PointInLeaf",
+   "samples": 48583,
+   "instr": 670898,
+   "core_ps": 11038550000,
+   "sim_ps": 11143710000
+  },
+  {
+   "function": "__floatsidf",
+   "samples": 83904,
+   "instr": 671124,
+   "core_ps": 10486920000,
+   "sim_ps": 10486920000
+  },
+  {
+   "function": "R_EntityRotate",
+   "samples": 33728,
+   "instr": 910656,
+   "core_ps": 9106560000,
+   "sim_ps": 9106560000
+  },
+  {
+   "function": "_fread_r",
+   "samples": 36244,
+   "instr": 287798,
+   "core_ps": 7160690000,
+   "sim_ps": 8884090000
+  },
+  {
+   "function": "MSG_ReadByte",
+   "samples": 31003,
+   "instr": 388519,
+   "core_ps": 8332360000,
+   "sim_ps": 8332360000
+  },
+  {
+   "function": "QG_SetPalette",
+   "samples": 27540,
+   "instr": 495828,
+   "core_ps": 8263080000,
+   "sim_ps": 8263080000
+  },
+  {
+   "function": "Draw_Pic",
+   "samples": 69584,
+   "instr": 400984,
+   "core_ps": 8025520000,
+   "sim_ps": 8048560000
+  },
+  {
+   "function": "R_StoreEfrags",
+   "samples": 33040,
+   "instr": 289110,
+   "core_ps": 7659300000,
+   "sim_ps": 7763940000
+  },
+  {
+   "function": "R_RocketTrail",
+   "samples": 28333,
+   "instr": 428626,
+   "core_ps": 6906110000,
+   "sim_ps": 7125670000
+  },
+  {
+   "function": "CL_ParseServerMessage",
+   "samples": 83122,
+   "instr": 474830,
+   "core_ps": 6732050000,
+   "sim_ps": 6797630000
+  },
+  {
+   "function": "R_DrawSubmodelPolygons",
+   "samples": 25223,
+   "instr": 412273,
+   "core_ps": 6542770000,
+   "sim_ps": 6580090000
+  },
+  {
+   "function": "VectorScale",
+   "samples": 63315,
+   "instr": 633150,
+   "core_ps": 6331500000,
+   "sim_ps": 6529260000
+  },
+  {
+   "function": "_svfprintf_r",
+   "samples": 35750,
+   "instr": 281192,
+   "core_ps": 6089660000,
+   "sim_ps": 6100460000
+  },
+  {
+   "function": "R_AliasSetupSkin",
+   "samples": 16458,
+   "instr": 263328,
+   "core_ps": 5760300000,
+   "sim_ps": 5868940000
+  },
+  {
+   "function": "R_Alias_clip_left",
+   "samples": 19988,
+   "instr": 331714,
+   "core_ps": 5456440000,
+   "sim_ps": 5458180000
+  },
+  {
+   "function": "R_Alias_clip_top",
+   "samples": 17070,
+   "instr": 274484,
+   "core_ps": 4391960000,
+   "sim_ps": 4394300000
+  },
+  {
+   "function": "Mod_Extradata",
+   "samples": 36884,
+   "instr": 202862,
+   "core_ps": 4241660000,
+   "sim_ps": 4311300000
+  },
+  {
+   "function": "R_AliasSetupLighting",
+   "samples": 5791,
+   "instr": 327881,
+   "core_ps": 3937130000,
+   "sim_ps": 3938130000
+  },
+  {
+   "function": "CL_ParseClientdata",
+   "samples": 27590,
+   "instr": 207551,
+   "core_ps": 3874070000,
+   "sim_ps": 3875250000
+  },
+  {
+   "function": "R_EdgeDrawing",
+   "samples": 8712,
+   "instr": 179080,
+   "core_ps": 3678400000,
+   "sim_ps": 3717560000
+  },
+  {
+   "function": "R_PushDlights",
+   "samples": 61967,
+   "instr": 310388,
+   "core_ps": 3529610000,
+   "sim_ps": 3536730000
+  },
+  {
+   "function": "MSG_ReadCoord",
+   "samples": 7632,
+   "instr": 183168,
+   "core_ps": 3205440000,
+   "sim_ps": 3205440000
+  },
+  {
+   "function": "R_SetupFrame",
+   "samples": 12579,
+   "instr": 223612,
+   "core_ps": 3126250000,
+   "sim_ps": 3154090000
+  },
+  {
+   "function": "V_CalcRefdef",
+   "samples": 12493,
+   "instr": 233663,
+   "core_ps": 3052830000,
+   "sim_ps": 3053310000
+  },
+  {
+   "function": "Draw_TileClear",
+   "samples": 34544,
+   "instr": 180819,
+   "core_ps": 2844850000,
+   "sim_ps": 2848570000
+  },
+  {
+   "function": "R_AliasPrepareUnclippedPoints",
+   "samples": 8320,
+   "instr": 96329,
+   "core_ps": 2784590000,
+   "sim_ps": 2796270000
+  },
+  {
+   "function": "R_RunParticleEffect",
+   "samples": 19874,
+   "instr": 190431,
+   "core_ps": 2631720000,
+   "sim_ps": 2749760000
+  },
+  {
+   "function": "SCR_UpdateScreen",
+   "samples": 15983,
+   "instr": 153907,
+   "core_ps": 2605810000,
+   "sim_ps": 2727870000
+  },
+  {
+   "function": "__floatundidf",
+   "samples": 15195,
+   "instr": 142833,
+   "core_ps": 2704710000,
+   "sim_ps": 2704710000
+  },
+  {
+   "function": "R_LightPoint",
+   "samples": 16281,
+   "instr": 169893,
+   "core_ps": 2686500000,
+   "sim_ps": 2694240000
+  },
+  {
+   "function": "_Host_Frame",
+   "samples": 18816,
+   "instr": 149256,
+   "core_ps": 2543610000,
+   "sim_ps": 2609430000
+  },
+  {
+   "function": "R_RenderView_",
+   "samples": 15700,
+   "instr": 175919,
+   "core_ps": 2536460000,
+   "sim_ps": 2606900000
+  },
+  {
+   "function": "MSG_ReadAngle",
+   "samples": 7801,
+   "instr": 140418,
+   "core_ps": 2574330000,
+   "sim_ps": 2574330000
+  },
+  {
+   "function": "Con_DrawNotify",
+   "samples": 22617,
+   "instr": 147069,
+   "core_ps": 2549330000,
+   "sim_ps": 2558170000
+  },
+  {
+   "function": "R_DrawViewModel",
+   "samples": 66424,
+   "instr": 214544,
+   "core_ps": 2504210000,
+   "sim_ps": 2525130000
+  },
+  {
+   "function": "R_AliasSetupFrame",
+   "samples": 14966,
+   "instr": 140710,
+   "core_ps": 2409970000,
+   "sim_ps": 2421850000
+  },
+  {
+   "function": "CL_UpdateTEnts",
+   "samples": 45496,
+   "instr": 152944,
+   "core_ps": 2371600000,
+   "sim_ps": 2371600000
+  },
+  {
+   "function": "CL_KeyState",
+   "samples": 38760,
+   "instr": 174420,
+   "core_ps": 2325600000,
+   "sim_ps": 2348160000
+  },
+  {
+   "function": "CL_DecayLights",
+   "samples": 33939,
+   "instr": 202182,
+   "core_ps": 2021820000,
+   "sim_ps": 2033180000
+  },
+  {
+   "function": "CalcGunAngle",
+   "samples": 11616,
+   "instr": 155848,
+   "core_ps": 2023120000,
+   "sim_ps": 2023440000
+  },
+  {
+   "function": "VectorInverse",
+   "samples": 19483,
+   "instr": 194830,
+   "core_ps": 1948300000,
+   "sim_ps": 1948300000
+  },
+  {
+   "function": "CL_SendMove",
+   "samples": 12597,
+   "instr": 96900,
+   "core_ps": 1841100000,
+   "sim_ps": 1841100000
+  },
+  {
+   "function": "poll_input",
+   "samples": 5817,
+   "instr": 83377,
+   "core_ps": 1764490000,
+   "sim_ps": 1764490000
+  },
+  {
+   "function": "R_SetUpFrustumIndexes",
+   "samples": 7810,
+   "instr": 99662,
+   "core_ps": 1732490000,
+   "sim_ps": 1733810000
+  },
+  {
+   "function": "CL_GetMessage",
+   "samples": 12594,
+   "instr": 86219,
+   "core_ps": 1675880000,
+   "sim_ps": 1675880000
+  },
+  {
+   "function": "Z_CheckHeap",
+   "samples": 16016,
+   "instr": 74624,
+   "core_ps": 1546880000,
+   "sim_ps": 1549200000
+  },
+  {
+   "function": "__ssprint_r",
+   "samples": 4805,
+   "instr": 64018,
+   "core_ps": 1519480000,
+   "sim_ps": 1519480000
+  },
+  {
+   "function": "setjmp",
+   "samples": 2069,
+   "instr": 57932,
+   "core_ps": 1448300000,
+   "sim_ps": 1448300000
+  },
+  {
+   "function": "Sbar_DrawInventory",
+   "samples": 11672,
+   "instr": 90968,
+   "core_ps": 1374830000,
+   "sim_ps": 1376510000
+  },
+  {
+   "function": "__ssputs_r",
+   "samples": 7625,
+   "instr": 57193,
+   "core_ps": 1372690000,
+   "sim_ps": 1372690000
+  },
+  {
+   "function": "MSG_WriteByte",
+   "samples": 5814,
+   "instr": 49419,
+   "core_ps": 1279080000,
+   "sim_ps": 1279080000
+  },
+  {
+   "function": "MSG_WriteAngle",
+   "samples": 2907,
+   "instr": 58140,
+   "core_ps": 1220940000,
+   "sim_ps": 1220940000
+  },
+  {
+   "function": "CL_BaseMove",
+   "samples": 12597,
+   "instr": 92055,
+   "core_ps": 1153110000,
+   "sim_ps": 1153110000
+  },
+  {
+   "function": "CL_ReadFromServer",
+   "samples": 6778,
+   "instr": 60031,
+   "core_ps": 1094080000,
+   "sim_ps": 1094240000
+  },
+  {
+   "function": "MSG_ReadShort",
+   "samples": 2900,
+   "instr": 55100,
+   "core_ps": 1073000000,
+   "sim_ps": 1073000000
+  },
+  {
+   "function": "Sys_FloatTime",
+   "samples": 5108,
+   "instr": 50951,
+   "core_ps": 1027430000,
+   "sim_ps": 1027430000
+  },
+  {
+   "function": "CL_AdjustAngles",
+   "samples": 10659,
+   "instr": 80427,
+   "core_ps": 1007760000,
+   "sim_ps": 1007760000
+  },
+  {
+   "function": "R_BeginEdgeFrame",
+   "samples": 2904,
+   "instr": 48400,
+   "core_ps": 948640000,
+   "sim_ps": 985480000
+  },
+  {
+   "function": "R_SetSkyFrame",
+   "samples": 1936,
+   "instr": 42592,
+   "core_ps": 948640000,
+   "sim_ps": 980080000
+  },
+  {
+   "function": "CL_ParseStartSoundPacket",
+   "samples": 5479,
+   "instr": 65942,
+   "core_ps": 965090000,
+   "sim_ps": 966590000
+  },
+  {
+   "function": "Sbar_DrawNum",
+   "samples": 4395,
+   "instr": 50810,
+   "core_ps": 965180000,
+   "sim_ps": 965180000
+  },
+  {
+   "function": "V_AddIdle",
+   "samples": 2905,
+   "instr": 59068,
+   "core_ps": 939280000,
+   "sim_ps": 939280000
+  },
+  {
+   "function": "MSG_WriteShort",
+   "samples": 2907,
+   "instr": 40698,
+   "core_ps": 930240000,
+   "sim_ps": 930240000
+  },
+  {
+   "function": "V_CalcBob",
+   "samples": 3047,
+   "instr": 70051,
+   "core_ps": 874750000,
+   "sim_ps": 875330000
+  },
+  {
+   "function": "fabs",
+   "samples": 20936,
+   "instr": 83744,
+   "core_ps": 837440000,
+   "sim_ps": 837440000
+  },
+  {
+   "function": "SCR_DrawConsole",
+   "samples": 974,
+   "instr": 43842,
+   "core_ps": 810150000,
+   "sim_ps": 825290000
+  },
+  {
+   "function": "sprintf",
+   "samples": 1876,
+   "instr": 29078,
+   "core_ps": 797300000,
+   "sim_ps": 797300000
+  },
+  {
+   "function": "D_SetupFrame",
+   "samples": 3872,
+   "instr": 46464,
+   "core_ps": 784080000,
+   "sim_ps": 788920000
+  },
+  {
+   "function": "V_BoundOffsets",
+   "samples": 6776,
+   "instr": 51304,
+   "core_ps": 745360000,
+   "sim_ps": 745360000
+  },
+  {
+   "function": "V_RenderView",
+   "samples": 5809,
+   "instr": 43588,
+   "core_ps": 726520000,
+   "sim_ps": 726520000
+  },
+  {
+   "function": "SCR_SetUpToDrawConsole.part.0",
+   "samples": 4152,
+   "instr": 42046,
+   "core_ps": 724460000,
+   "sim_ps": 725920000
+  },
+  {
+   "function": "IN_MouseMove",
+   "samples": 3876,
+   "instr": 48450,
+   "core_ps": 717060000,
+   "sim_ps": 717060000
+  },
+  {
+   "function": "MSG_WriteFloat",
+   "samples": 2907,
+   "instr": 24225,
+   "core_ps": 678300000,
+   "sim_ps": 678300000
+  },
+  {
+   "function": "R_ClipSpriteFace",
+   "samples": 6162,
+   "instr": 53848,
+   "core_ps": 666010000,
+   "sim_ps": 669450000
+  },
+  {
+   "function": "__retarget_lock_acquire_recursive",
+   "samples": 4913,
+   "instr": 34238,
+   "core_ps": 637160000,
+   "sim_ps": 637080000
+  },
+  {
+   "function": "D_SpriteScanRightEdge",
+   "samples": 4350,
+   "instr": 34688,
+   "core_ps": 589880000,
+   "sim_ps": 594500000
+  },
+  {
+   "function": "Host_FilterTime",
+   "samples": 5113,
+   "instr": 50960,
+   "core_ps": 571670000,
+   "sim_ps": 571810000
+  },
+  {
+   "function": "IN_JoyMove",
+   "samples": 1946,
+   "instr": 22289,
+   "core_ps": 542660000,
+   "sim_ps": 542840000
+  },
+  {
+   "function": "D_SpriteScanLeftEdge",
+   "samples": 3820,
+   "instr": 29118,
+   "core_ps": 528330000,
+   "sim_ps": 530990000
+  },
+  {
+   "function": "Mod_DecompressVis",
+   "samples": 3980,
+   "instr": 28537,
+   "core_ps": 518440000,
+   "sim_ps": 521520000
+  },
+  {
+   "function": "main",
+   "samples": 6195,
+   "instr": 26863,
+   "core_ps": 516760000,
+   "sim_ps": 516800000
+  },
+  {
+   "function": "V_CalcRoll",
+   "samples": 2670,
+   "instr": 39778,
+   "core_ps": 513940000,
+   "sim_ps": 514380000
+  },
+  {
+   "function": "VectorNormalize",
+   "samples": 5791,
+   "instr": 50745,
+   "core_ps": 507450000,
+   "sim_ps": 507470000
+  },
+  {
+   "function": "QG_GetMouseMove",
+   "samples": 1938,
+   "instr": 15504,
+   "core_ps": 503880000,
+   "sim_ps": 503880000
+  },
+  {
+   "function": "anglemod",
+   "samples": 3873,
+   "instr": 50349,
+   "core_ps": 503490000,
+   "sim_ps": 503490000
+  },
+  {
+   "function": "memmove",
+   "samples": 3066,
+   "instr": 32682,
+   "core_ps": 499440000,
+   "sim_ps": 501920000
+  },
+  {
+   "function": "V_CalcViewRoll",
+   "samples": 3810,
+   "instr": 30720,
+   "core_ps": 491120000,
+   "sim_ps": 491640000
+  },
+  {
+   "function": "Q_memset",
+   "samples": 6816,
+   "instr": 31206,
+   "core_ps": 486480000,
+   "sim_ps": 486480000
+  },
+  {
+   "function": "fread",
+   "samples": 4845,
+   "instr": 33915,
+   "core_ps": 484500000,
+   "sim_ps": 484500000
+  },
+  {
+   "function": "V_SetContentsColor",
+   "samples": 968,
+   "instr": 19360,
+   "core_ps": 425920000,
+   "sim_ps": 482440000
+  },
+  {
+   "function": "Con_Print",
+   "samples": 3047,
+   "instr": 19880,
+   "core_ps": 480250000,
+   "sim_ps": 480250000
+  },
+  {
+   "function": "MSG_ReadFloat",
+   "samples": 941,
+   "instr": 21643,
+   "core_ps": 470500000,
+   "sim_ps": 470500000
+  },
+  {
+   "function": "Q_strcasecmp",
+   "samples": 6160,
+   "instr": 32576,
+   "core_ps": 439040000,
+   "sim_ps": 442080000
+  },
+  {
+   "function": "MSG_ReadLong",
+   "samples": 940,
+   "instr": 21620,
+   "core_ps": 441800000,
+   "sim_ps": 441800000
+  },
+  {
+   "function": "Sbar_Draw",
+   "samples": 4479,
+   "instr": 24025,
+   "core_ps": 431530000,
+   "sim_ps": 431930000
+  },
+  {
+   "function": "Con_DrawConsole",
+   "samples": 5484,
+   "instr": 23400,
+   "core_ps": 423360000,
+   "sim_ps": 423600000
+  },
+  {
+   "function": "CL_SendCmd",
+   "samples": 6784,
+   "instr": 27146,
+   "core_ps": 416870000,
+   "sim_ps": 416890000
+  },
+  {
+   "function": "Draw_Character",
+   "samples": 13772,
+   "instr": 41316,
+   "core_ps": 413160000,
+   "sim_ps": 413160000
+  },
+  {
+   "function": "NET_Poll",
+   "samples": 2910,
+   "instr": 20370,
+   "core_ps": 378300000,
+   "sim_ps": 397460000
+  },
+  {
+   "function": "Cbuf_Execute",
+   "samples": 1098,
+   "instr": 11476,
+   "core_ps": 380020000,
+   "sim_ps": 380860000
+  },
+  {
+   "function": "strlen",
+   "samples": 2690,
+   "instr": 25519,
+   "core_ps": 368380000,
+   "sim_ps": 377840000
+  },
+  {
+   "function": "R_SetupAndDrawSprite",
+   "samples": 2187,
+   "instr": 29090,
+   "core_ps": 370090000,
+   "sim_ps": 376290000
+  },
+  {
+   "function": "Sbar_DrawCharacter",
+   "samples": 1558,
+   "instr": 23370,
+   "core_ps": 373920000,
+   "sim_ps": 373920000
+  },
+  {
+   "function": "Sbar_DrawPic",
+   "samples": 1602,
+   "instr": 22428,
+   "core_ps": 368460000,
+   "sim_ps": 368460000
+  },
+  {
+   "function": "LongNoSwap",
+   "samples": 2879,
+   "instr": 21178,
+   "core_ps": 356290000,
+   "sim_ps": 356290000
+  },
+  {
+   "function": "CL_LerpPoint",
+   "samples": 2904,
+   "instr": 26016,
+   "core_ps": 317520000,
+   "sim_ps": 320440000
+  },
+  {
+   "function": "Host_Frame",
+   "samples": 4138,
+   "instr": 24828,
+   "core_ps": 310350000,
+   "sim_ps": 310350000
+  },
+  {
+   "function": "Draw_ConsoleBackground",
+   "samples": 2172,
+   "instr": 13644,
+   "core_ps": 299280000,
+   "sim_ps": 299280000
+  },
+  {
+   "function": "D_DrawSprite",
+   "samples": 1196,
+   "instr": 14158,
+   "core_ps": 287620000,
+   "sim_ps": 292840000
+  },
+  {
+   "function": "QG_GetKey",
+   "samples": 2910,
+   "instr": 11640,
+   "core_ps": 291000000,
+   "sim_ps": 291000000
+  },
+  {
+   "function": "Length",
+   "samples": 2629,
+   "instr": 28919,
+   "core_ps": 289190000,
+   "sim_ps": 289190000
+  },
+  {
+   "function": "Cmd_ExecuteString",
+   "samples": 1872,
+   "instr": 11264,
+   "core_ps": 282080000,
+   "sim_ps": 286040000
+  },
+  {
+   "function": "Sbar_DrawTransPic",
+   "samples": 1200,
+   "instr": 16800,
+   "core_ps": 276000000,
+   "sim_ps": 276000000
+  },
+  {
+   "function": "QG_Tick",
+   "samples": 2069,
+   "instr": 14483,
+   "core_ps": 268970000,
+   "sim_ps": 268970000
+  },
+  {
+   "function": "V_DriftPitch",
+   "samples": 1936,
+   "instr": 12098,
+   "core_ps": 261320000,
+   "sim_ps": 264520000
+  },
+  {
+   "function": "FloatNoSwap",
+   "samples": 2907,
+   "instr": 20349,
+   "core_ps": 261630000,
+   "sim_ps": 261630000
+  },
+  {
+   "function": "R_RenderWorld",
+   "samples": 1936,
+   "instr": 11616,
+   "core_ps": 261360000,
+   "sim_ps": 261360000
+  },
+  {
+   "function": "_vfprintf_r",
+   "samples": 1252,
+   "instr": 10120,
+   "core_ps": 245320000,
+   "sim_ps": 245900000
+  },
+  {
+   "function": "D_EnableBackBufferAccess",
+   "samples": 970,
+   "instr": 11643,
+   "core_ps": 232800000,
+   "sim_ps": 232800000
+  },
+  {
+   "function": "D_EndParticles",
+   "samples": 966,
+   "instr": 11592,
+   "core_ps": 202860000,
+   "sim_ps": 216620000
+  },
+  {
+   "function": "R_DrawSprite",
+   "samples": 701,
+   "instr": 9057,
+   "core_ps": 208350000,
+   "sim_ps": 214090000
+  },
+  {
+   "function": "Con_CheckResize",
+   "samples": 1938,
+   "instr": 12597,
+   "core_ps": 213180000,
+   "sim_ps": 213180000
+  },
+  {
+   "function": "SZ_GetSpace",
+   "samples": 1938,
+   "instr": 8721,
+   "core_ps": 203490000,
+   "sim_ps": 203490000
+  },
+  {
+   "function": "IN_Move",
+   "samples": 1938,
+   "instr": 7752,
+   "core_ps": 193800000,
+   "sim_ps": 193800000
+  },
+  {
+   "function": "V_CalcPowerupCshift",
+   "samples": 3876,
+   "instr": 13566,
+   "core_ps": 193800000,
+   "sim_ps": 193800000
+  },
+  {
+   "function": "__srefill_r",
+   "samples": 692,
+   "instr": 6401,
+   "core_ps": 157430000,
+   "sim_ps": 192030000
+  },
+  {
+   "function": "SCR_CheckDrawCenterString",
+   "samples": 1828,
+   "instr": 14225,
+   "core_ps": 176450000,
+   "sim_ps": 177630000
+  },
+  {
+   "function": "ptr_poll",
+   "samples": 3878,
+   "instr": 11634,
+   "core_ps": 174510000,
+   "sim_ps": 174510000
+  },
+  {
+   "function": "kbd_poll",
+   "samples": 3878,
+   "instr": 11634,
+   "core_ps": 174510000,
+   "sim_ps": 174510000
+  },
+  {
+   "function": "GreatestCommonDivisor",
+   "samples": 1936,
+   "instr": 10648,
+   "core_ps": 174240000,
+   "sim_ps": 174240000
+  },
+  {
+   "function": "CL_ParseTEnt",
+   "samples": 941,
+   "instr": 9519,
+   "core_ps": 170940000,
+   "sim_ps": 174200000
+  },
+  {
+   "function": "Draw_CharToConback",
+   "samples": 2556,
+   "instr": 11148,
+   "core_ps": 173760000,
+   "sim_ps": 174040000
+  },
+  {
+   "function": "S_StartSound",
+   "samples": 698,
+   "instr": 6353,
+   "core_ps": 173540000,
+   "sim_ps": 173560000
+  },
+  {
+   "function": "SCR_DrawCenterString",
+   "samples": 1381,
+   "instr": 11038,
+   "core_ps": 155440000,
+   "sim_ps": 157400000
+  },
+  {
+   "function": "IN_Commands",
+   "samples": 2910,
+   "instr": 9700,
+   "core_ps": 155200000,
+   "sim_ps": 155200000
+  },
+  {
+   "function": "CL_AllocDlight",
+   "samples": 1367,
+   "instr": 7369,
+   "core_ps": 149470000,
+   "sim_ps": 151590000
+  },
+  {
+   "function": "Sys_LowFPPrecision",
+   "samples": 863,
+   "instr": 9493,
+   "core_ps": 146710000,
+   "sim_ps": 146710000
+  },
+  {
+   "function": "MSG_BeginReading",
+   "samples": 969,
+   "instr": 4845,
+   "core_ps": 106590000,
+   "sim_ps": 142230000
+  },
+  {
+   "function": "D_SpriteCalculateGradients",
+   "samples": 585,
+   "instr": 11036,
+   "core_ps": 128120000,
+   "sim_ps": 131060000
+  },
+  {
+   "function": "Sbar_DrawFace",
+   "samples": 498,
+   "instr": 8993,
+   "core_ps": 125930000,
+   "sim_ps": 126430000
+  },
+  {
+   "function": "R_ParseParticleEffect",
+   "samples": 800,
+   "instr": 7426,
+   "core_ps": 116800000,
+   "sim_ps": 117640000
+  },
+  {
+   "function": "SCR_DrawPause",
+   "samples": 969,
+   "instr": 8721,
+   "core_ps": 116280000,
+   "sim_ps": 116280000
+  },
+  {
+   "function": "S_ExtraUpdate",
+   "samples": 968,
+   "instr": 5808,
+   "core_ps": 116160000,
+   "sim_ps": 116160000
+  },
+  {
+   "function": "MSG_ReadString",
+   "samples": 471,
+   "instr": 7199,
+   "core_ps": 114380000,
+   "sim_ps": 115020000
+  },
+  {
+   "function": "__sread",
+   "samples": 346,
+   "instr": 2422,
+   "core_ps": 60550000,
+   "sim_ps": 108990000
+  },
+  {
+   "function": "mramfs_read",
+   "samples": 519,
+   "instr": 5709,
+   "core_ps": 103800000,
+   "sim_ps": 103800000
+  },
+  {
+   "function": "__sfvwrite_r",
+   "samples": 645,
+   "instr": 4446,
+   "core_ps": 99420000,
+   "sim_ps": 102100000
+  },
+  {
+   "function": "__retarget_lock_release_recursive",
+   "samples": 4913,
+   "instr": 9945,
+   "core_ps": 102000000,
+   "sim_ps": 102000000
+  },
+  {
+   "function": "D_TurnZOn",
+   "samples": 968,
+   "instr": 9680,
+   "core_ps": 96800000,
+   "sim_ps": 96800000
+  },
+  {
+   "function": "SZ_Clear",
+   "samples": 969,
+   "instr": 1938,
+   "core_ps": 48450000,
+   "sim_ps": 82770000
+  },
+  {
+   "function": "D_StartParticles",
+   "samples": 968,
+   "instr": 7744,
+   "core_ps": 77440000,
+   "sim_ps": 77440000
+  },
+  {
+   "function": "R_RenderView",
+   "samples": 968,
+   "instr": 4840,
+   "core_ps": 77440000,
+   "sim_ps": 77440000
+  },
+  {
+   "function": "SCR_DrawTurtle",
+   "samples": 1938,
+   "instr": 6783,
+   "core_ps": 67830000,
+   "sim_ps": 67830000
+  },
+  {
+   "function": "D_DisableBackBufferAccess",
+   "samples": 969,
+   "instr": 3876,
+   "core_ps": 67830000,
+   "sim_ps": 67830000
+  },
+  {
+   "function": "_read_r",
+   "samples": 346,
+   "instr": 3114,
+   "core_ps": 67470000,
+   "sim_ps": 67470000
+  },
+  {
+   "function": "_dtoa_r",
+   "samples": 409,
+   "instr": 2848,
+   "core_ps": 62620000,
+   "sim_ps": 66540000
+  },
+  {
+   "function": "strncpy",
+   "samples": 1009,
+   "instr": 3072,
+   "core_ps": 61140000,
+   "sim_ps": 61140000
+  },
+  {
+   "function": "uart_putc",
+   "samples": 727,
+   "instr": 2576,
+   "core_ps": 58790000,
+   "sim_ps": 58790000
+  },
+  {
+   "function": "VID_Update",
+   "samples": 968,
+   "instr": 2904,
+   "core_ps": 58080000,
+   "sim_ps": 58080000
+  },
+  {
+   "function": "Hunk_LowMark",
+   "samples": 968,
+   "instr": 2904,
+   "core_ps": 58080000,
+   "sim_ps": 58080000
+  },
+  {
+   "function": "SCR_EraseCenterString",
+   "samples": 951,
+   "instr": 2865,
+   "core_ps": 57300000,
+   "sim_ps": 57300000
+  },
+  {
+   "function": "Con_Printf",
+   "samples": 304,
+   "instr": 3186,
+   "core_ps": 55740000,
+   "sim_ps": 56340000
+  },
+  {
+   "function": "R_GetSpriteframe",
+   "samples": 342,
+   "instr": 2268,
+   "core_ps": 45360000,
+   "sim_ps": 48940000
+  },
+  {
+   "function": "VID_ShiftPalette",
+   "samples": 108,
+   "instr": 2484,
+   "core_ps": 37800000,
+   "sim_ps": 40400000
+  },
+  {
+   "function": "_write",
+   "samples": 748,
+   "instr": 2210,
+   "core_ps": 38420000,
+   "sim_ps": 39780000
+  },
+  {
+   "function": "Cmd_TokenizeString",
+   "samples": 150,
+   "instr": 1490,
+   "core_ps": 30920000,
+   "sim_ps": 31320000
+  },
+  {
+   "function": "_localeconv_r",
+   "samples": 1041,
+   "instr": 3123,
+   "core_ps": 31230000,
+   "sim_ps": 31230000
+  },
+  {
+   "function": "vsprintf",
+   "samples": 103,
+   "instr": 1178,
+   "core_ps": 28700000,
+   "sim_ps": 28700000
+  },
+  {
+   "function": "V_ParseDamage",
+   "samples": 222,
+   "instr": 1496,
+   "core_ps": 21970000,
+   "sim_ps": 24830000
+  },
+  {
+   "function": "Sys_Printf",
+   "samples": 102,
+   "instr": 816,
+   "core_ps": 23460000,
+   "sim_ps": 23460000
+  },
+  {
+   "function": "VectorMA",
+   "samples": 189,
+   "instr": 2301,
+   "core_ps": 23010000,
+   "sim_ps": 23270000
+  },
+  {
+   "function": "memchr",
+   "samples": 369,
+   "instr": 1831,
+   "core_ps": 22360000,
+   "sim_ps": 22360000
+  },
+  {
+   "function": "Z_TagMalloc",
+   "samples": 80,
+   "instr": 784,
+   "core_ps": 19360000,
+   "sim_ps": 21920000
+  },
+  {
+   "function": "Z_Free",
+   "samples": 73,
+   "instr": 665,
+   "core_ps": 17960000,
+   "sim_ps": 20640000
+  },
+  {
+   "function": "M_Draw",
+   "samples": 971,
+   "instr": 1944,
+   "core_ps": 19500000,
+   "sim_ps": 19540000
+  },
+  {
+   "function": "Sys_SendKeyEvents",
+   "samples": 970,
+   "instr": 1940,
+   "core_ps": 19400000,
+   "sim_ps": 19400000
+  },
+  {
+   "function": "S_Update",
+   "samples": 969,
+   "instr": 1938,
+   "core_ps": 19380000,
+   "sim_ps": 19380000
+  },
+  {
+   "function": "SCR_DrawNet",
+   "samples": 969,
+   "instr": 1938,
+   "core_ps": 19380000,
+   "sim_ps": 19380000
+  },
+  {
+   "function": "R_SurfacePatch",
+   "samples": 968,
+   "instr": 1936,
+   "core_ps": 19360000,
+   "sim_ps": 19360000
+  },
+  {
+   "function": "Sbar_Changed",
+   "samples": 321,
+   "instr": 963,
+   "core_ps": 19260000,
+   "sim_ps": 19260000
+  },
+  {
+   "function": "__sprint_r",
+   "samples": 153,
+   "instr": 612,
+   "core_ps": 16830000,
+   "sim_ps": 16830000
+  },
+  {
+   "function": "MSG_ReadChar",
+   "samples": 69,
+   "instr": 741,
+   "core_ps": 15960000,
+   "sim_ps": 16220000
+  },
+  {
+   "function": "__sflush_r",
+   "samples": 136,
+   "instr": 680,
+   "core_ps": 15470000,
+   "sim_ps": 15470000
+  },
+  {
+   "function": "_fflush_r",
+   "samples": 85,
+   "instr": 544,
+   "core_ps": 12070000,
+   "sim_ps": 13430000
+  },
+  {
+   "function": "__d2b",
+   "samples": 55,
+   "instr": 430,
+   "core_ps": 9760000,
+   "sim_ps": 10700000
+  },
+  {
+   "function": "Mod_LeafPVS",
+   "samples": 105,
+   "instr": 420,
+   "core_ps": 10500000,
+   "sim_ps": 10500000
+  },
+  {
+   "function": "Q_strlen",
+   "samples": 101,
+   "instr": 504,
+   "core_ps": 9570000,
+   "sim_ps": 10210000
+  },
+  {
+   "function": "COM_Parse",
+   "samples": 80,
+   "instr": 768,
+   "core_ps": 10080000,
+   "sim_ps": 10080000
+  },
+  {
+   "function": "Con_DrawInput",
+   "samples": 87,
+   "instr": 474,
+   "core_ps": 9570000,
+   "sim_ps": 9770000
+  },
+  {
+   "function": "__ltdf2",
+   "samples": 146,
+   "instr": 874,
+   "core_ps": 8740000,
+   "sim_ps": 8740000
+  },
+  {
+   "function": "_Balloc",
+   "samples": 16,
+   "instr": 272,
+   "core_ps": 6560000,
+   "sim_ps": 8000000
+  },
+  {
+   "function": "_write_r",
+   "samples": 34,
+   "instr": 306,
+   "core_ps": 6630000,
+   "sim_ps": 6630000
+  },
+  {
+   "function": "SZ_Write",
+   "samples": 32,
+   "instr": 272,
+   "core_ps": 6560000,
+   "sim_ps": 6560000
+  },
+  {
+   "function": "Z_Malloc",
+   "samples": 64,
+   "instr": 336,
+   "core_ps": 6240000,
+   "sim_ps": 6240000
+  },
+  {
+   "function": "vprintf",
+   "samples": 51,
+   "instr": 306,
+   "core_ps": 6120000,
+   "sim_ps": 6120000
+  },
+  {
+   "function": "__swrite",
+   "samples": 17,
+   "instr": 340,
+   "core_ps": 5950000,
+   "sim_ps": 5950000
+  },
+  {
+   "function": "Q_strcpy",
+   "samples": 52,
+   "instr": 260,
+   "core_ps": 5720000,
+   "sim_ps": 5800000
+  },
+  {
+   "function": "__nedf2",
+   "samples": 72,
+   "instr": 480,
+   "core_ps": 4800000,
+   "sim_ps": 4800000
+  },
+  {
+   "function": "Cbuf_AddText",
+   "samples": 32,
+   "instr": 256,
+   "core_ps": 4480000,
+   "sim_ps": 4480000
+  },
+  {
+   "function": "Draw_CachePic",
+   "samples": 24,
+   "instr": 204,
+   "core_ps": 4380000,
+   "sim_ps": 4380000
+  },
+  {
+   "function": "_Bfree",
+   "samples": 16,
+   "instr": 144,
+   "core_ps": 3840000,
+   "sim_ps": 4320000
+  },
+  {
+   "function": "V_BonusFlash_f",
+   "samples": 28,
+   "instr": 210,
+   "core_ps": 4050000,
+   "sim_ps": 4310000
+  },
+  {
+   "function": "__divdf3",
+   "samples": 16,
+   "instr": 212,
+   "core_ps": 4180000,
+   "sim_ps": 4180000
+  },
+  {
+   "function": "strcmp",
+   "samples": 12,
+   "instr": 234,
+   "core_ps": 3780000,
+   "sim_ps": 3980000
+  },
+  {
+   "function": "_read",
+   "samples": 173,
+   "instr": 346,
+   "core_ps": 3460000,
+   "sim_ps": 3460000
+  },
+  {
+   "function": "SCR_CenterPrint",
+   "samples": 74,
+   "instr": 132,
+   "core_ps": 2190000,
+   "sim_ps": 2910000
+  },
+  {
+   "function": "Host_EndGame",
+   "samples": 35,
+   "instr": 94,
+   "core_ps": 1810000,
+   "sim_ps": 2510000
+  },
+  {
+   "function": "__unorddf2",
+   "samples": 32,
+   "instr": 224,
+   "core_ps": 2240000,
+   "sim_ps": 2240000
+  },
+  {
+   "function": "CL_FinishTimeDemo",
+   "samples": 33,
+   "instr": 72,
+   "core_ps": 1230000,
+   "sim_ps": 1970000
+  },
+  {
+   "function": "__lo0bits",
+   "samples": 34,
+   "instr": 107,
+   "core_ps": 1430000,
+   "sim_ps": 1710000
+  },
+  {
+   "function": "longjmp",
+   "samples": 29,
+   "instr": 30,
+   "core_ps": 720000,
+   "sim_ps": 1300000
+  },
+  {
+   "function": "CL_StopPlayback",
+   "samples": 21,
+   "instr": 24,
+   "core_ps": 510000,
+   "sim_ps": 930000
+  },
+  {
+   "function": "CL_Disconnect",
+   "samples": 11,
+   "instr": 11,
+   "core_ps": 230000,
+   "sim_ps": 450000
+  },
+  {
+   "function": "COM_FileBase",
+   "samples": 1,
+   "instr": 6,
+   "core_ps": 150000,
+   "sim_ps": 150000
+  },
+  {
+   "function": "Con_DPrintf",
+   "samples": 1,
+   "instr": 5,
+   "core_ps": 80000,
+   "sim_ps": 80000
+  },
+  {
+   "function": "S_StopAllSounds",
+   "samples": 1,
+   "instr": 5,
+   "core_ps": 80000,
+   "sim_ps": 80000
+  },
+  {
+   "function": "bsp_poweroff",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_exit",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "exit",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_free_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "stdio_exit_handler",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__call_exitprocs",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Joy_AdvancedUpdate_f",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Sys_HighFPPrecision",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_close",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CDAudio_Update",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Con_ClearNotify",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "SCR_EndLoadingPlaque",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CL_SignonReply",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cache_Report",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CL_NewTranslation",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "R_AddEfrags",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "R_SplitEntityOnNode",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CL_ParseStatic",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CL_ParseBaseline",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "S_StaticSound",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CL_ParseStaticSound",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "MSG_WriteString",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CDAudio_Play",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CL_ParseServerInfo",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Hunk_Check",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "R_NewMap",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "R_ClearParticles",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "S_EndPrecaching",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "S_BeginPrecaching",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadVisibility",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadAliasModel",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadAliasGroup",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadModel.part.0",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadSpriteModel",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadSpriteFrame",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "COM_LoadFile",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cache_TryAlloc",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadAliasFrame",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Hunk_TempAlloc",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Hunk_FreeToHighMark",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_ForName",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CL_KeepaliveMessage",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadBrushModel",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_MakeHull0",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadSubmodels",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadEntities",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadClipnodes",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadNodes",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_SetParent",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadLeafs",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadMarksurfaces",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadFaces",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CalcSurfaceExtents",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadTexinfo",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadPlanes",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadLighting",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadTextures.part.0.isra.0",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "bsp_trap_handler",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "R_InitSky",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Q_strncmp",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadSurfedges",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadEdges",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_LoadVertexes",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Hunk_HighAllocName",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cache_FreeHigh",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "COM_LoadStackFile",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_FindName",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "S_TouchSound",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_TouchModel",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CL_ClearState",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Host_ClearMemory",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_ClearAll",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "D_FlushCaches",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Sys_ConsoleInput",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Host_Startdemos_f",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CL_TimeDemo_f",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CL_PlayDemo_f",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "getc",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__srget_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "COM_FindFile",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "COM_FOpenFile",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "trap_entry",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "COM_DefaultExtension",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cmd_Exec_f",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "strchr",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cvar_Command",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "stpcpy",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cmd_Alias_f",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Key_Bind_f",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Key_SetBinding",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "strcat",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Key_StringToKeynum",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cmd_Argv",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cmd_Argc",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Key_Unbindall_f",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cbuf_InsertText",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "atan",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Hunk_AllocName",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cache_Move",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cache_Free",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Hunk_FreeToLowMark",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "BuildGammaTable",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "SwapPic",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cache_Alloc",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "COM_LoadCacheFile",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "D_ViewChanged",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "R_ViewChanged",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "R_SetVrect",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CalcFov",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__kernel_tan",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "tan",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__udivdi3",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Host_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CL_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CL_InitTEnts",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "S_PrecacheSound",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CL_InitInput",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Sbar_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CDAudio_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "S_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "R_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "D_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "R_InitParticles",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "R_InitTurb",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "ShortNoSwap",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "SCR_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Draw_PicFromWad",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Draw_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "W_GetLumpName",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "W_GetLumpinfo",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "fb_fill",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "QG_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "input_init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "VID_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "D_InitCaches",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_malloc_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "D_SurfaceCacheForRes",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "IN_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Q_atof",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_fseeko_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "R_InitTextures",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_calloc_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "SV_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "NET_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Loop_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Mod_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "PR_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "M_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Con_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Key_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "W_LoadWadFile",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "W_CleanupName",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "D_EndDirectRect",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Draw_EndDisc",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "D_BeginDirectRect",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Draw_BeginDisc",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "COM_LoadHunkFile",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Host_InitLocal",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cvar_SetValue",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cvar_Set",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Q_strcmp",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Host_FindMaxClients",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Host_InitCommands",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "COM_CheckRegistered",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Sys_FileTime",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "COM_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "COM_InitFilesystem",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "COM_AddGameDirectory",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Sys_FileOpenRead",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_fopen_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_open_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "mramfs_open",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__errno",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "strncmp",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "COM_LoadPackFile",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "strcpy",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CRC_ProcessByte",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "CRC_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Sys_FileSeek",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Q_strncpy",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Sys_FileRead",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_ftello_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "fseek",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__sseek",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_lseek_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "mramfs_lseek",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "ftell",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "normalise",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__sfp",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__sflags",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "va",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_lseek",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cvar_VariableString",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Host_InitVCR",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Chase_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "V_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cvar_RegisterVariable",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cmd_Exists",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cmd_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cmd_AddCommand",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "SZ_Alloc",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Cbuf_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Memory_Init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "Hunk_Alloc",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "malloc",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_putc_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__swbuf_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "putchar",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__sfp_lock_release",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__retarget_lock_close_recursive",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_close_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "mramfs_close",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__sclose",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__sfp_lock_acquire",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "fclose",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__smakebuf_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_fstat",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "mramfs_size",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "fopen",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "mramfs_init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "printf",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_open",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__swsetup_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_isatty_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_isatty",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__malloc_unlock",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_sbrk_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_sbrk",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__malloc_lock",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_fstat_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__sinit",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "global_stdio_init.part.0",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__retarget_lock_init_recursive",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "uart_init",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_start",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "__libc_init_array",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "register_fini",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": 0
+  },
+  {
+   "function": "_fclose_r",
+   "samples": 0,
+   "instr": 0,
+   "core_ps": 0,
+   "sim_ps": -40000
+  },
+  {
+   "function": "_fwalk_sglue",
+   "samples": 0,
+   "instr": -6,
+   "core_ps": -90000,
+   "sim_ps": -130000
+  },
+  {
+   "function": "Cmd_StuffCmds_f",
+   "samples": -5,
+   "instr": -30,
+   "core_ps": -450000,
+   "sim_ps": -450000
+  },
+  {
+   "function": "COM_CheckParm",
+   "samples": -5,
+   "instr": -30,
+   "core_ps": -600000,
+   "sim_ps": -600000
+  },
+  {
+   "function": "COM_InitArgv",
+   "samples": -5,
+   "instr": -50,
+   "core_ps": -950000,
+   "sim_ps": -950000
+  },
+  {
+   "function": "Q_strcat",
+   "samples": -25,
+   "instr": -105,
+   "core_ps": -1950000,
+   "sim_ps": -1950000
+  }
+ ]
+}

@@ -43,7 +43,8 @@ apps/quake/          Phase 2+: quakegeneric platform layer (QG_* callbacks)
 scripts/             build / run / benchmark helpers
 third_party/         git submodules: riscv-vp-plusplus, quakegeneric
 data/                game data (not committed; pak0.pak)
-docs/                proposal, AI usage log, measurement results
+patches/             patches to RISC-V VP++ (region profiler, palette blitter), applied by scripts/build-vp.sh
+docs/                proposal, AI usage log, measurement results, playtest checklist, videos
 ```
 
 ## Phases
@@ -70,17 +71,19 @@ docs/                proposal, AI usage log, measurement results
 
 ### Phase 4 – Measurement
 - [x] Automated `timedemo demo1` runs, results parsed from UART (`scripts/timedemo.py`)
-- [x] Matrix over VP++ options (DMI, DBBCache, LSCache, quantum) (`scripts/bench-matrix.sh`); resolutions still open
+- [x] Matrix over VP++ options (DMI, DBBCache, LSCache, quantum) (`scripts/bench-matrix.sh`); resolutions still open (quakegeneric renders at a compile-time resolution of 320×240)
 - [x] Report simulated FPS, wall-clock FPS, MIPS (M6; simulated time from SystemC, see `docs/vp-findings.md`)
 
 ### Phase 5 – Analysis
-- [ ] Hotspot profile (PC histogram in the ISS or instruction counters per function)
-- [ ] Expected hotspots: `D_DrawSpans8`, `R_DrawSurfaceBlock*`, `D_PolysetDraw*`, edge sorting, framebuffer blit (TLM, no DMI)
-- [ ] Discussion: ISA extensions (Zb*, Zfh, RVV), accelerators (span rasteriser, surface-cache builder, DMA/blitter)
+- [x] Hotspot profile: region profiler in the ISS (`patches/riscv-vp-plusplus/0001-*`, `scripts/profile-run.sh`, `scripts/profile.py`), exact per-function instructions, core cycles and simulated time (M7)
+- [x] Hotspots confirmed: `D_DrawSpans8` 24 %, blit 16 %, `R_DrawSurfaceBlock8_*` 17 %, edge setup 14 %, alias models 11 %, soft-float libm 6 %
+- [x] Discussion: ISA extensions (Zb*, RVV), accelerators (span rasteriser, surface-cache builder, DMA/blitter), timing-model caveats (M7, `docs/vp-findings.md` §4)
 
 ### Phase 6 – Optional acceleration
-- [ ] RVV-optimised blit / palette conversion and/or a SystemC/TLM accelerator with a plausible timing model
-- [ ] Before/after measurements
+- [x] SystemC/TLM palette blitter (DMA) with a bus timing model, guest driver `-qgblit` (`patches/riscv-vp-plusplus/0002-*`)
+- [x] Hardware-double `floor`/`ceil`/`sqrt`/`sin`/`cos` instead of the soft-float newlib libm, bit-exact test (`apps/quake/fastmath.c`, `apps/mathtest`)
+- [x] Before/after measurements (M8): sim FPS 10.08 → 12.54 (+24 %), wall FPS 31.6 → 47.7 (+51 %)
+- [ ] Not done: RVV blit (needs a calibrated timing model for vector loads/stores first, see `docs/vp-findings.md` §4), span-rasteriser accelerator, blitter IRQ instead of polling
 
 ### Phase 7 – Optional audio (sound effects + CD music)
 The VP has no audio device, and VNC carries no sound, so this phase adds one.

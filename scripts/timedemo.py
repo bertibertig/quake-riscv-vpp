@@ -33,8 +33,10 @@ GAME_FILES = {
 def run_vp(args, qargs, tag, timeout):
     """Run the VP until it powers off. Returns (log lines, wall seconds, wall time of 'Host_Init done')."""
     home = os.path.expanduser("~")
-    sw = os.environ.get("QUAKE_SHAREWARE", f"{home}/Games/Quake-Shareware/ID1")
     full = os.environ.get("QUAKE_FULL", f"{home}/Games/Heroic/Quake/Id1")
+    # the shareware PAK0.PAK is identical to the full version's PAK0.PAK (v1.06)
+    sw_default = f"{home}/Games/Quake-Shareware/ID1"
+    sw = os.environ.get("QUAKE_SHAREWARE", sw_default if os.path.exists(f"{sw_default}/PAK0.PAK") else full)
     img = f"{ROOT}/build/data/bench-{tag}.img"
     log = f"{ROOT}/build/logs/bench-{tag}.log"
     files = [f.format(sw=sw, full=full) for f in GAME_FILES[args.game]]
@@ -44,7 +46,7 @@ def run_vp(args, qargs, tag, timeout):
     opts = args.vp_opts.split()
     if args.quantum:
         opts += ["--tlm-global-quantum", str(args.quantum)]
-    elf = f"{ROOT}/build/rv{args.xlen}/quake.elf"
+    elf = args.elf or f"{ROOT}/build/rv{args.xlen}/quake.elf"
     cmd = [f"{ROOT}/scripts/run-vp.sh", "--xlen", args.xlen, "--mram", img, "--", elf, *opts,
            "--vnc-port", str(args.vnc_port)]
 
@@ -101,6 +103,7 @@ def main():
     ap.add_argument("--vp-opts", default=DEFAULT_OPTS)
     ap.add_argument("--quantum", type=int, default=0, help="TLM global quantum in ns (0 = VP default, 10 ns)")
     ap.add_argument("--extra-args", default="", help="extra Quake command line")
+    ap.add_argument("--elf", help="Quake ELF (default build/rv<xlen>/quake.elf)")
     ap.add_argument("--timeout", type=float, default=4 * 3600)
     ap.add_argument("--json", help="append the result to this JSON lines file")
     ap.add_argument("--label", default="")
@@ -138,7 +141,8 @@ def main():
     instr_demo = (instrA - instrB) if instrA and instrB else None
     out = {
         "label": args.label, "game": args.game, "demo": args.demo, "xlen": args.xlen,
-        "vp_opts": args.vp_opts, "quantum_ns": args.quantum or 10,
+        "vp_opts": args.vp_opts, "quantum_ns": args.quantum or 10, "extra_args": extra,
+        "elf": os.path.relpath(args.elf, ROOT) if args.elf else f"build/rv{args.xlen}/quake.elf",
         "frames": frames,
         "wall_seconds": wall_s, "wall_fps": wall_fps,
         "sim_seconds": round(sim_demo_s, 3), "sim_fps": round(frames / sim_demo_s, 3),
