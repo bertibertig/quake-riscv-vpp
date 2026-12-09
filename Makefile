@@ -186,11 +186,12 @@ build/data/full.img: scripts/mkimage.py
 
 # GAME=shareware|full ; the image is always regenerated (the VP modifies it)
 # QUANTUM=<ns>: TLM global quantum (VP default 10 ns; 100000 gives ~5x faster simulation)
+# VP_ARGS=...: extra VP options, e.g. VP_ARGS='--vnc-port 5901'
 GAME ?= shareware
 run-quake: $(BUILD)/quake.elf
 	@rm -f build/data/$(GAME).img
 	$(MAKE) --no-print-directory build/data/$(GAME).img QUAKE_ARGS='$(QUAKE_ARGS)'
-	scripts/run-vp.sh --xlen $(XLEN) --fast --mram build/data/$(GAME).img $< $(if $(QUANTUM),--tlm-global-quantum $(QUANTUM))
+	scripts/run-vp.sh --xlen $(XLEN) --fast --mram build/data/$(GAME).img $< $(if $(QUANTUM),--tlm-global-quantum $(QUANTUM)) $(VP_ARGS)
 
 clean:
 	rm -rf build

@@ -4,8 +4,9 @@ What to check when playing the port via VNC. Every new feature, bug fix or chang
 gets an entry right away (short, checkable, with the commit hash or "`c11be81`").
 Entries up to `19c011b` were added later from the Git history and [milestones.md](milestones.md).
 
-Start: `make run-quake QUANTUM=100000` (shareware) or `make run-quake GAME=full QUANTUM=100000`,
-then `vncviewer localhost:5900`. Exit the VP with `Ctrl-a`, `Ctrl-x`.
+Start: `scripts/playtest.sh` (starts the VP and opens the VNC viewer; `--full`, `--map`, `--res`,
+`--preset plain|accel|fast`, see `--help`). By hand: `make run-quake QUANTUM=100000` (shareware) or
+`make run-quake GAME=full QUANTUM=100000`, then `vncviewer localhost:5900`. Exit the VP with `Ctrl-a`, `Ctrl-x`.
 
 ## Start-up and data
 
@@ -63,6 +64,10 @@ Start with `make run-quake QUANTUM=100000 QUAKE_ARGS='...'` (needs the patched V
 - [ ] `scripts/timedemo.py --hash` gives the same hash with and without `-qgsurf` (`34cd7cc1` for 320×240) — `3a2bda6`
 
 ## Tools
+
+- [ ] `scripts/playtest.sh` starts the shareware with `-qgblit -qgsurf -qgres 400x240` and opens the VNC viewer by itself; after `Ctrl-a`, `Ctrl-x` the viewer closes too — not committed yet
+- [ ] `scripts/playtest.sh --full --map e2m1 --res 640x480` starts the full version directly in E2M1 at 640×480 — not committed yet
+- [ ] `scripts/playtest.sh` refuses to start while another VP is listening on port 5900; `--port 5901` runs a second VP next to it — not committed yet
 
 - [ ] `scripts/profile-run.sh` prints a hotspot table; total simulated time ≈ the M6 value (95.7 s for `demo1` at 10 ns quantum) — `b36a6da`
 - [ ] `scripts/vnc-record.py` records a WebM; with and without a running recording the wall-clock FPS of a timedemo is the same within measurement noise — `317c125`

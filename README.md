@@ -89,6 +89,15 @@ make run-quake QUANTUM=100000 QUAKE_ARGS='-qgblit -qgsurf -qgres 400x240'   # fa
 
 Exit the VP with `Ctrl-a` followed by `Ctrl-x`.
 
+For playtesting, one command builds the image, starts the VP with the fastest settings and opens the VNC
+viewer as soon as the VP is ready (`--help` lists all options):
+
+```bash
+scripts/playtest.sh                                   # shareware, -qgblit -qgsurf -qgres 400x240
+scripts/playtest.sh --full --map e2m1 --res 640x480   # full version, straight into a map
+scripts/playtest.sh --preset plain                    # without accelerators, for comparison
+```
+
 `make run-quake` uses all ISS optimisations (`--use-dmi --use-dbbcache --use-lscache`) with the default
 TLM quantum of 10 ns. For smoother interactive play, use a larger quantum (about 5x faster):
 
@@ -179,6 +188,7 @@ quake-riscv-vpp/
 ├── scripts/
 │   ├── build-vp.sh          applies the patches, builds RISC-V VP++
 │   ├── run-vp.sh            starts a program on the VP
+│   ├── playtest.sh          one-command playtest: starts Quake + opens the VNC viewer
 │   ├── mkimage.py           packs game files + command line into a data image
 │   ├── timedemo.py          benchmark: wall-clock + simulated FPS, frame hash
 │   ├── bench-*.sh           measurement series (matrix M6, accelerations M8, Phase 8 M9)
