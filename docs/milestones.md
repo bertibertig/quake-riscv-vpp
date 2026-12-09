@@ -13,7 +13,7 @@ Screenshots of the VP framebuffer are taken with `scripts/vnc-screenshot.py` whi
 | M3 | Quake console / main menu visible on the VNC framebuffer | 2–3 | done | 2026-12-09 |
 | M4 | `demo1` plays; playable via VNC keyboard/mouse | 3 | done | 2026-12-09 |
 | M5 | First `timedemo demo1` results (simulated FPS, wall-clock FPS, MIPS) | 4 | done | 2026-12-09 |
-| M6 | Measurement matrix over VP++ simulation options | 4 | open | |
+| M6 | Measurement matrix over VP++ simulation options | 4 | done | 2026-12-09 |
 | M7 | Hotspot profile and analysis | 5 | open | |
 | M8 | (optional) Acceleration implemented and measured | 6 | open | |
 
@@ -45,19 +45,18 @@ Full log: [results/m1-hello-uart.txt](results/m1-hello-uart.txt).
 
 ![M1 test pattern](screenshots/m1-test-pattern.png)
 
-**First measurements** (simulated time from CLINT `mtime`, core clock 100 MHz):
+**First measurements** (time from CLINT `mtime`, core clock 100 MHz):
 
-| Operation | Stores to FB | instret | cycles | simulated time |
+| Operation | Stores to FB | instret | cycles | `mtime` difference |
 |---|---|---|---|---|
 | `fb_fill`, 32-bit stores (2 px each) | 192,000 | 576,027 | 1,152,042 | 169.3 ms |
 | test pattern, 16-bit stores | 384,000 | 7,496,525 | 11,915,936 | 493.3 ms |
 
-**Finding (important for Phase 5):** a full-frame write needs only ~11.5 ms of core cycles,
-but costs **~169 ms of simulated time**. That is about 0.8 µs per framebuffer store, caused by the
-TLM access latency of the (non-DMI) framebuffer path. A full-screen update alone would limit
-the *simulated* frame rate to about 6 FPS. This makes the framebuffer transfer a primary
-acceleration target (fewer/wider stores, DMA or blitter, or a DMI-capable framebuffer). The exact
-source of the latency (bus vs. device annotation) still has to be checked in the VP++ sources.
+> **Correction (M6):** these `mtime` values are **not simulated time**. The linux VPs use a
+> real-time CLINT, so `mtime` is host wall-clock time, and the bus read of `mtime` additionally has
+> a unit bug that adds large jumps (see [vp-findings.md](vp-findings.md)). The original conclusion
+> ("a full-screen update limits the simulated frame rate to ~6 FPS") was wrong and is withdrawn.
+> The cost of the framebuffer transfer is re-measured in Phase 5 with SystemC time.
 
 **Issues solved on the way**
 
@@ -112,17 +111,21 @@ Verified via VNC: `demo1` renders correctly, ESC opens the main menu.
 ## M5 – First benchmark: `timedemo demo1` (2026-12-09)
 
 Command: `scripts/timedemo.py --game shareware` (VP options `--use-dmi --use-dbbcache --use-lscache`,
-RV32, quantum default). Host: 8 threads, Garuda Linux. Raw data: [results/timedemo.jsonl](results/timedemo.jsonl).
+RV32, quantum default). Host: 8 threads, Garuda Linux. Raw data: [results/legacy/m5-timedemo-wallclock.jsonl](results/legacy/m5-timedemo-wallclock.jsonl).
 
 | Metric | Value |
 |---|---|
 | Frames | 969 |
-| **Simulated** time / FPS | 320.8 s / **3.0 FPS** |
-| **Wall-clock** time / FPS | 328.2 s / **2.95 FPS** |
+| Quake's own timedemo result (`mtime`, i.e. wall-clock, see M6) | 320.8 s / **3.0 FPS** |
+| Wall-clock measured on the host | 328.2 s / **2.95 FPS** |
 | Instructions per frame | 4.9 M |
 | Cycles per frame (`mcycle`) | 9.95 M (CPI ≈ 2.0) |
-| Share of simulated time in the framebuffer blit | 11.8 % |
+| Share of (wall-clock) time in the framebuffer blit | 11.8 % |
 | Simulation speed | 13.4 MIPS |
+
+> **Correction (M6):** the "simulated" FPS in this table is in fact wall-clock time: the linux VPs use a
+> real-time CLINT. Simulated (SystemC) time is measured from M6 on. The observations below were
+> resolved in M6.
 
 **Observations, to be analysed in Phase 4/5:**
 
@@ -134,3 +137,59 @@ RV32, quantum default). Host: 8 threads, Garuda Linux. Raw data: [results/timede
 3. The simulation runs at only 13.4 MIPS, far below the up to 443 MIPS reported for FastISS.
    Possible causes: frequent TLM accesses outside the DMI path (framebuffer, `mtime` reads, MRAM),
    or the TLM quantum. The option matrix in Phase 4 should show this.
+
+## M6 – Measurement matrix over VP++ options (2026-12-09)
+
+### How time is measured
+
+While building the matrix I found that the linux VPs use `LWRT_CLINT`, a CLINT whose `mtime` is
+**host wall-clock time** (details: [vp-findings.md](vp-findings.md)). Everything measured inside the
+guest with `mtime`/`rdtime` (including Quake's own timedemo result) is therefore wall-clock time.
+The simulated (SystemC) time is only printed by the VP when it stops. `scripts/timedemo.py` now
+makes two VP runs per configuration:
+
+- **A:** `timedemo demo1`, then power-off (`-qgexit`);
+- **B:** power-off when the timed interval of the timedemo starts (`-qgexitstart`).
+
+Simulated demo time = SystemC time(A) − SystemC time(B); the same for retired instructions.
+Wall-clock FPS is Quake's own timedemo result. I also switched `time_us()` from the bus read of
+`mtime` to the `time` CSR, because the bus read has a unit bug in `LWRT_CLINT` that made the
+values jump backwards with larger quanta.
+
+### Results
+
+`timedemo demo1` (969 frames), shareware, RV32 (`linux32-sc-vp`). Host: 8 threads; three
+configurations ran in parallel, so the wall-clock values are slightly pessimistic.
+Command: `scripts/bench-matrix.sh`; raw data: [results/matrix.jsonl](results/matrix.jsonl).
+
+| ISS options | quantum | wall s | **wall FPS** | MIPS (wall) | sim s | **sim FPS** | sim MIPS | Minstr/frame | slowdown |
+|---|---|---|---|---|---|---|---|---|---|
+| dmi + dbbcache | 10 ns | 359.5 | **2.7** | 13.1 | 151.962 | **6.377** | 31.0 | 4.861 | 2.37 |
+| dmi + dbbcache + lscache | 10 ns | 325.6 | **3.0** | 14.5 | 95.724 | **10.123** | 49.2 | 4.861 | 3.4 |
+| dmi + dbbcache + lscache | 1 µs | 135.6 | **7.1** | 34.8 | 95.811 | **10.114** | 49.2 | 4.865 | 1.42 |
+| dmi + dbbcache + lscache | 10 µs | 71.1 | **13.6** | 66.3 | 95.791 | **10.116** | 49.2 | 4.863 | 0.74 |
+| dmi + dbbcache + lscache | 100 µs | 55.3 | **17.5** | 85.3 | 95.853 | **10.109** | 49.2 | 4.867 | 0.58 |
+| dmi + dbbcache + lscache | 1 ms | 53.2 | **18.2** | 88.6 | 95.846 | **10.11** | 49.2 | 4.866 | 0.56 |
+
+Not yet measured (to be run on a second host with `scripts/bench-matrix.sh`): no ISS options at 10 ns and 100 µs, `--use-dmi` alone at 10 ns.
+
+- *slowdown* = wall-clock time / simulated time (below 1: the simulation runs faster than the modelled 100 MHz system).
+- *sim MIPS* = instructions per simulated second (= the modelled system's performance).
+
+### Observations
+
+1. **The TLM quantum dominates the simulation speed.** With the default of 10 ns (one clock cycle) the ISS
+   synchronises with the SystemC kernel after almost every instruction block. 100 µs gives ~6× more MIPS
+   (85 vs. 14.5); above 100 µs there is hardly any further gain. For a single-core bare-metal program
+   without interrupts the larger quantum does not change the simulated result (sim FPS 10.11–10.12 in
+   all quanta), so it is the most important switch for interactive play.
+2. **Simulated performance:** about 10.1 FPS for the modelled 100 MHz system, 4.86 M instructions per frame,
+   49 MIPS simulated (CPI ≈ 2 including memory latency).
+3. **The ISS options change the timing model, not only the speed.** Without `--use-lscache` the simulated
+   time per frame is 1.6× higher (6.4 vs. 10.1 FPS). The load/store cache apparently does not annotate the
+   same memory latency as the DMI path. A fair comparison of simulated FPS therefore needs fixed ISS options.
+4. The instruction count per frame is the same in all configurations (4.86 M), as expected.
+5. Earlier M1/M5 conclusions based on `mtime` were wrong and are marked as corrected above.
+
+Open for Phase 5: where the simulated time goes (CPU vs. framebuffer TLM accesses), and the hotspots.
+

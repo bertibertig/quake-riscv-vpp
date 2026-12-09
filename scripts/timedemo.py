@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """
-Run "timedemo <demo>" of Quake on RISC-V VP++ and report simulated and wall-clock results.
+Benchmark Quake ("timedemo <demo>") on RISC-V VP++ and report wall-clock and simulated results.
 
     scripts/timedemo.py [--game shareware|full] [--demo demo1] [--xlen 32]
-                        [--vp-opts "--use-dmi --use-dbbcache --use-lscache"] [--stats 100]
-                        [--json results.json] [--label name]
+                        [--vp-opts "--use-dmi --use-dbbcache --use-lscache"] [--quantum NS]
+                        [--json results.jsonl] [--label name] [--vnc-port 5900]
 
-Simulated time comes from the CLINT mtime (instruction timing model of the VP),
-wall-clock time is measured on the host from VP start until the timedemo result.
+Two kinds of time:
+  * wall-clock: the linux VPs use a real-time CLINT (LWRT_CLINT), so Quake's own timedemo
+    result is in host wall-clock time. This is the frame rate a VNC user sees.
+  * simulated: SystemC time, printed by the VP when it stops. Two runs are made:
+      A) timedemo, then power-off (-qgexit)
+      B) power-off as soon as the timed interval of the timedemo starts (-qgexitstart)
+    simulated demo time = sim(A) - sim(B); the same for the retired instructions.
 """
 import argparse
 import json
@@ -25,41 +30,26 @@ GAME_FILES = {
 }
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--game", default="shareware", choices=GAME_FILES)
-    ap.add_argument("--demo", default="demo1")
-    ap.add_argument("--xlen", default="32")
-    ap.add_argument("--vp-opts", default=DEFAULT_OPTS)
-    ap.add_argument("--stats", type=int, default=100, help="print [qgstats] every N frames (0 = off)")
-    ap.add_argument("--extra-args", default="", help="extra Quake command line")
-    ap.add_argument("--timeout", type=float, default=3600)
-    ap.add_argument("--json", help="append the result to this JSON lines file")
-    ap.add_argument("--label", default="")
-    args = ap.parse_args()
-
+def run_vp(args, qargs, tag, timeout):
+    """Run the VP until it powers off. Returns (log lines, wall seconds, wall time of 'Host_Init done')."""
     home = os.path.expanduser("~")
     sw = os.environ.get("QUAKE_SHAREWARE", f"{home}/Games/Quake-Shareware/ID1")
     full = os.environ.get("QUAKE_FULL", f"{home}/Games/Heroic/Quake/Id1")
-
-    os.makedirs(f"{ROOT}/build/data", exist_ok=True)
-    os.makedirs(f"{ROOT}/build/logs", exist_ok=True)
-    tag = re.sub(r"[^A-Za-z0-9_.-]", "_", args.label or f"{args.game}-{args.demo}")
-    img = f"{ROOT}/build/data/timedemo-{tag}.img"
-    log = f"{ROOT}/build/logs/timedemo-{tag}.log"
-
-    qargs = f"{args.extra_args} -qgstats {args.stats} +timedemo {args.demo}".strip()
+    img = f"{ROOT}/build/data/bench-{tag}.img"
+    log = f"{ROOT}/build/logs/bench-{tag}.log"
     files = [f.format(sw=sw, full=full) for f in GAME_FILES[args.game]]
     subprocess.run([f"{ROOT}/scripts/mkimage.py", img, *files, f"quake.args=@{qargs}"], check=True,
                    stdout=subprocess.DEVNULL)
 
+    opts = args.vp_opts.split()
+    if args.quantum:
+        opts += ["--tlm-global-quantum", str(args.quantum)]
     elf = f"{ROOT}/build/rv{args.xlen}/quake.elf"
-    cmd = [f"{ROOT}/scripts/run-vp.sh", "--xlen", args.xlen, "--mram", img, "--", elf, *args.vp_opts.split()]
-    print("+", " ".join(cmd), flush=True)
+    cmd = [f"{ROOT}/scripts/run-vp.sh", "--xlen", args.xlen, "--mram", img, "--", elf, *opts,
+           "--vnc-port", str(args.vnc_port)]
 
-    result = None
-    stats = []
-    t_start = time.monotonic()
+    lines = []
+    t0 = time.monotonic()
     t_init = None
     with open(log, "w") as logf:
         proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -67,57 +57,102 @@ def main():
         try:
             for line in proc.stdout:
                 logf.write(line)
-                line = line.strip()
-                if line.startswith("Host_Init done"):
+                line = line.replace("\r", "").rstrip("\n")
+                lines.append(line)
+                if line.startswith("Host_Init done") and t_init is None:
                     t_init = time.monotonic()
-                if line.startswith("[qgstats]"):
-                    stats.append({k: int(v.split("/")[0]) for k, v in re.findall(r"(\w+)=([\d/]+)", line)})
-                m = re.search(r"(\d+) frames ([\d.]+) seconds\s+([\d.]+) fps", line)
-                if m:
-                    result = (int(m.group(1)), float(m.group(2)), float(m.group(3)))
-                    break
                 if "TRAP" in line or "Sys_Error" in line:
-                    print(line)
-                if time.monotonic() - t_start > args.timeout:
+                    print(line, file=sys.stderr)
+                if time.monotonic() - t0 > timeout:
+                    print(f"timeout, see {log}", file=sys.stderr)
                     break
         finally:
-            t_end = time.monotonic()
             proc.kill()
             proc.wait()
+    t1 = time.monotonic()
+    os.remove(img)
+    return lines, t1 - t0, (t_init - t0) if t_init else None, log
 
-    if not result:
-        print(f"no timedemo result, see {log}")
+
+def parse_core0(lines):
+    """simulation time (ns) and num-instr from the register dump of core 0"""
+    sim_ns = instr = None
+    in_core0 = False
+    for line in lines:
+        if line.startswith("=[ core : 0 ]"):
+            in_core0 = True
+        elif line.startswith("=[ core :"):
+            in_core0 = False
+        if in_core0:
+            m = re.match(r"simulation time: (\d+) ns", line)
+            if m:
+                sim_ns = int(m.group(1))
+            m = re.match(r"num-instr = (\d+)", line)
+            if m:
+                instr = int(m.group(1))
+    return sim_ns, instr
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--game", default="shareware", choices=GAME_FILES)
+    ap.add_argument("--demo", default="demo1")
+    ap.add_argument("--xlen", default="32")
+    ap.add_argument("--vp-opts", default=DEFAULT_OPTS)
+    ap.add_argument("--quantum", type=int, default=0, help="TLM global quantum in ns (0 = VP default, 10 ns)")
+    ap.add_argument("--extra-args", default="", help="extra Quake command line")
+    ap.add_argument("--timeout", type=float, default=4 * 3600)
+    ap.add_argument("--json", help="append the result to this JSON lines file")
+    ap.add_argument("--label", default="")
+    ap.add_argument("--vnc-port", type=int, default=5900)
+    args = ap.parse_args()
+
+    os.makedirs(f"{ROOT}/build/data", exist_ok=True)
+    os.makedirs(f"{ROOT}/build/logs", exist_ok=True)
+    tag = re.sub(r"[^A-Za-z0-9_.-]", "_", args.label or f"{args.game}-{args.demo}")
+    extra = args.extra_args.strip()
+
+    # A) timedemo + power-off
+    linesA, wallA, initA, logA = run_vp(args, f"{extra} -qgexit +timedemo {args.demo}".strip(), tag + "-A",
+                                        args.timeout)
+    td = None
+    for line in linesA:
+        m = re.search(r"(\d+) frames\s+([\d.]+) seconds\s+([\d.]+) fps", line)
+        if m:
+            td = (int(m.group(1)), float(m.group(2)), float(m.group(3)))
+    simA, instrA = parse_core0(linesA)
+    if not td or simA is None:
+        print(f"run A failed, see {logA}")
         return 1
 
-    frames, sim_s, sim_fps = result
-    wall_total = t_end - t_start
-    wall_demo = t_end - (t_init or t_start)
-    minstr = sum(s.get("minstr", 0) for s in stats)
-    mcycles = sum(s.get("mcycles", 0) for s in stats)
-    blit_ms = sum(s.get("blit_ms", 0) for s in stats)
-    sfr = sum(s.get("frames", 0) for s in stats)
-    sim_ms_stats = sum(s.get("sim_ms", 0) for s in stats)
+    # B) reference: stop when the timed interval starts
+    linesB, wallB, _, logB = run_vp(args, f"{extra} -qgexitstart +timedemo {args.demo}".strip(), tag + "-B",
+                                    args.timeout)
+    simB, instrB = parse_core0(linesB)
+    if simB is None:
+        print(f"run B failed, see {logB}")
+        return 1
 
+    frames, wall_s, wall_fps = td
+    sim_demo_s = (simA - simB) / 1e9
+    instr_demo = (instrA - instrB) if instrA and instrB else None
     out = {
-        "label": args.label, "game": args.game, "demo": args.demo, "xlen": args.xlen, "vp_opts": args.vp_opts,
-        "frames": frames, "sim_seconds": sim_s, "sim_fps": sim_fps,
-        "wall_seconds_total": round(wall_total, 2), "wall_seconds_demo": round(wall_demo, 2),
-        "wall_fps": round(frames / wall_demo, 3) if wall_demo > 0 else None,
+        "label": args.label, "game": args.game, "demo": args.demo, "xlen": args.xlen,
+        "vp_opts": args.vp_opts, "quantum_ns": args.quantum or 10,
+        "frames": frames,
+        "wall_seconds": wall_s, "wall_fps": wall_fps,
+        "sim_seconds": round(sim_demo_s, 3), "sim_fps": round(frames / sim_demo_s, 3),
+        "minstr_per_frame": round(instr_demo / frames / 1e6, 3) if instr_demo else None,
+        "mips_wall": round(instr_demo / wall_s / 1e6, 1) if instr_demo else None,
+        "sim_mips": round(instr_demo / sim_demo_s / 1e6, 1) if instr_demo else None,
+        "slowdown": round(wall_s / sim_demo_s, 2),
+        "host_seconds_runA": round(wallA, 1), "host_seconds_runB": round(wallB, 1),
     }
-    if sfr:
-        out.update({
-            "minstr_per_frame": round(minstr / sfr, 2),
-            "mcycles_per_frame": round(mcycles / sfr, 2),
-            "blit_share_of_sim_time": round(blit_ms / sim_ms_stats, 3) if sim_ms_stats else None,
-            "mips_wall": round(minstr / wall_demo, 1) if wall_demo > 0 else None,
-        })
-
     for k, v in out.items():
-        print(f"{k:>24}: {v}")
+        print(f"{k:>20}: {v}")
     if args.json:
         with open(args.json, "a") as f:
             f.write(json.dumps(out) + "\n")
-    os.remove(img)
     return 0
 
 

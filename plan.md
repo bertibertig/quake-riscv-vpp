@@ -70,8 +70,8 @@ docs/                proposal, AI usage log, measurement results
 
 ### Phase 4 – Measurement
 - [x] Automated `timedemo demo1` runs, results parsed from UART (`scripts/timedemo.py`)
-- [ ] Matrix over VP++ options (DMI, DBBCache, LSCache, quantum) and resolutions
-- [ ] Report simulated FPS, wall-clock FPS, MIPS
+- [x] Matrix over VP++ options (DMI, DBBCache, LSCache, quantum) (`scripts/bench-matrix.sh`); resolutions still open
+- [x] Report simulated FPS, wall-clock FPS, MIPS (M6; simulated time from SystemC, see `docs/vp-findings.md`)
 
 ### Phase 5 – Analysis
 - [ ] Hotspot profile (PC histogram in the ISS or instruction counters per function)

@@ -3,7 +3,8 @@
  *
  *  - video : 320x240 8-bit frame -> RGB565, scaled 2x to 640x480, centred on the 800x480 VNC framebuffer
  *  - input : VNC keyboard (Linux key codes) and VNC pointer (absolute -> relative motion)
- *  - time  : CLINT mtime (simulated time)
+ *  - time  : "time" CSR; on the linux VPs this is host wall-clock time (LWRT_CLINT),
+ *            so the game runs at real-time speed. Simulated time: see -qgexit.
  *  - files : QVFS image in MRAM (bsp/mramfs.c), optional command line in "quake.args"
  *
  * Copyright (C) 2026 the project authors. GPL-2.0-or-later (like the Quake source).
@@ -29,10 +30,12 @@
 static uint32_t pal_rgb565x2[256];
 
 uint64_t qg_frames;       /* frames presented */
-uint64_t qg_blit_time_us; /* simulated time spent in QG_DrawFrame */
+uint64_t qg_blit_time_us; /* wall-clock time spent in QG_DrawFrame (time CSR) */
 
 /* periodic statistics on the UART ("-qgstats N": every N frames) */
 static int stats_interval;
+static int exit_after_timedemo;
+static int exit_at_timedemo_start;
 static uint64_t stats_t0, stats_i0, stats_c0, stats_b0, stats_f0;
 extern volatile uint64_t bsp_misaligned_loads, bsp_misaligned_stores;
 
@@ -40,7 +43,7 @@ static void stats_print(void) {
 	uint64_t t = time_us(), in = read_instret(), cy = read_cycle();
 	uint64_t f = qg_frames - stats_f0;
 	if (f == 0) return;
-	printf("[qgstats] frames=%llu sim_ms=%llu blit_ms=%llu minstr=%llu mcycles=%llu misaligned=%llu/%llu\n",
+	printf("[qgstats] frames=%llu wall_ms=%llu blit_wall_ms=%llu minstr=%llu mcycles=%llu misaligned=%llu/%llu\n",
 	       (unsigned long long)f, (unsigned long long)((t - stats_t0) / 1000),
 	       (unsigned long long)((qg_blit_time_us - stats_b0) / 1000), (unsigned long long)((in - stats_i0) / 1000000),
 	       (unsigned long long)((cy - stats_c0) / 1000000), (unsigned long long)bsp_misaligned_loads,
@@ -75,6 +78,27 @@ void QG_DrawFrame(void *pixels) {
 	qg_blit_time_us += time_us() - t0;
 	qg_frames++;
 	if (stats_interval && qg_frames % stats_interval == 0) stats_print();
+
+	/*
+	 * "-qgexit": power off the VP when a timedemo has finished. The VP then prints the
+	 * SystemC simulation time, which is the only source of *simulated* time on the
+	 * linux VPs (their CLINT mtime is host wall-clock time).
+	 */
+	static int timedemo_seen;
+	if (cls.timedemo) {
+		timedemo_seen = 1;
+		/* "-qgexitstart": power off when the timed interval of the timedemo begins
+		 * (td_starttime is set at the second demo frame), used as the reference run */
+		if (exit_at_timedemo_start && cls.td_starttime != 0) {
+			printf("[qgexitstart] instret=%llu cycles=%llu\n", (unsigned long long)read_instret(),
+			       (unsigned long long)read_cycle());
+			exit(0);
+		}
+	} else if (timedemo_seen && exit_after_timedemo) {
+		printf("[qgexit] instret=%llu cycles=%llu\n", (unsigned long long)read_instret(),
+		       (unsigned long long)read_cycle());
+		exit(0);
+	}
 }
 
 /* ------------------------------------------------------------------ input */
@@ -248,6 +272,8 @@ int main(void) {
 
 	i = COM_CheckParm("-qgstats");
 	if (i && i + 1 < com_argc) stats_interval = Q_atoi(com_argv[i + 1]);
+	exit_after_timedemo = COM_CheckParm("-qgexit") != 0;
+	exit_at_timedemo_start = COM_CheckParm("-qgexitstart") != 0;
 
 	uint64_t t0 = time_us();
 	Host_Init(&parms);
