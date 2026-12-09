@@ -23,14 +23,15 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git submodule update --init --depth 1 third_party/quakegeneric third_party/riscv-vp-plusplus
-      - name: Build Quake (fastmath) and the libm variant
+      - name: Build Quake (default), the libm variant and the original engine loops
         run: |
           make quake XLEN=${{ matrix.xlen }}
           make quake XLEN=${{ matrix.xlen }} FASTMATH=0
+          make quake XLEN=${{ matrix.xlen }} FASTRENDER=0
       - name: Build mathtest
         run: make mathtest XLEN=${{ matrix.xlen }}
-      - name: Check that the VP++ patches apply
+      - name: Check that the VP++ patches apply (in order)
         run: |
           for p in patches/riscv-vp-plusplus/*.patch; do
-            git -C third_party/riscv-vp-plusplus apply --check "$PWD/$p"
+            git -C third_party/riscv-vp-plusplus apply "$PWD/$p"
           done

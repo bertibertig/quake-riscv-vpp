@@ -83,7 +83,7 @@ docs/                proposal, AI usage log, measurement results, playtest check
 - [x] SystemC/TLM palette blitter (DMA) with a bus timing model, guest driver `-qgblit` (`patches/riscv-vp-plusplus/0002-*`)
 - [x] Hardware-double `floor`/`ceil`/`sqrt`/`sin`/`cos` instead of the soft-float newlib libm, bit-exact test (`apps/quake/fastmath.c`, `apps/mathtest`)
 - [x] Before/after measurements (M8): sim FPS 10.08 → 12.54 (+24 %), wall FPS 31.6 → 47.7 (+51 %)
-- [ ] Not done: RVV blit (needs a calibrated timing model for vector loads/stores first, see `docs/vp-findings.md` §4), span-rasteriser accelerator, blitter IRQ instead of polling
+- [ ] Not done: RVV blit (needs a calibrated timing model for vector loads/stores first, see `docs/vp-findings.md` §4), blitter IRQ instead of polling (span rasteriser: done in Phase 8)
 
 ### Phase 7 – Optional audio (sound effects + CD music)
 The VP has no audio device, and VNC carries no sound, so this phase adds one.
@@ -104,6 +104,19 @@ The VP has no audio device, and VNC carries no sound, so this phase adds one.
       Space: the raw CD audio is ~600 MB, while RV32 MRAM is 64 MiB with ~50 MB already used by `PAK0`+`PAK1`,
       so variant B is realistic only on RV64 (512 MiB) or with heavy downsampling.
 - [ ] Ripped audio and disc images are never committed (same rule as the PAK files)
+
+### Phase 8 – Performance and resolutions (goal: ≥ 30 simulated FPS at 320×240, playable higher resolutions)
+Plain-language summary for the presentation: [docs/optimization.md](docs/optimization.md); details: M9 in [docs/milestones.md](docs/milestones.md).
+
+- [x] Compiler: `-O3` and Zba/Zbb/Zbs by default (`OPT`, `ISA_EXT`, `VARIANT` in the Makefile; flag changes trigger a rebuild)
+- [x] Faster, bit-exact `D_DrawSpans8` and `R_DrawSurfaceBlock8_mip*` (modified engine copies in `apps/quake/engine/`, `FASTRENDER=0` for the original)
+- [x] Frame hash regression test (`scripts/timedemo.py --hash`, `-qgcrc`, fixed 20 ms clock)
+- [x] Palette blitter: response-status bug fixed (2.8 M warnings per run), asynchronous with double buffering
+- [x] **Span unit** (SystemC/TLM, `patches/riscv-vp-plusplus/0003-*`): command ring in RAM; textured, turbulent and z spans (`-qgspan`), surface cache building (`-qgsurf`); bit-exact with `-ffp-contract=off`
+- [x] Run-time resolution `-qgres WxH` (320×200 … 800×480, 2× or 1× scaling), warp-buffer overflow fixed
+- [x] Measured: 320×240 **30.6 sim FPS / 98.6 wall FPS** (from 10.1 / 31.6); 640×480 14.1 / 47.8 (`scripts/bench-phase8.sh`)
+- [x] Tried without gain: TLM quantum 1 ms, VP built with `-march=native`, PGO of the VP
+- [ ] Next candidates: alias models (`D_PolysetDrawSpans8`, ~10 ms/frame) on the span unit; edge/span setup (~13 ms); blitter and span unit with an IRQ instead of polling
 
 ### Stretch goals
 - RV64 support (64-bit clean engine) on `linux64-sc-vp`

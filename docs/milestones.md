@@ -405,3 +405,101 @@ The videos are recorded from the VNC framebuffer with [`scripts/record-showcase.
 not influence the measurements: simulated time does not depend on VNC at all, and the wall-clock FPS of
 `timedemo demo1` was 31.85 without and 31.8 with a running recording
 ([results/recorder-overhead.jsonl](results/recorder-overhead.jsonl)). Benchmark and profile runs are never recorded.
+
+## M9 – Phase 8: 30 simulated FPS, span unit, higher resolutions (2026-12-09)
+
+Goal: at least 30 simulated FPS at 320×240 and playable higher resolutions. Plain-language summary for the
+presentation: [optimization.md](optimization.md).
+
+### Measures
+
+| # | Measure | Where |
+|---|---|---|
+| 1 | `-O3` and Zba/Zbb/Zbs (implemented by the VP++ ISS) as default; `OPT`/`ISA_EXT`/`VARIANT` Makefile variables; a flag stamp rebuilds everything when the flags change | `Makefile` |
+| 2 | `D_DrawSpans8`: globals in locals (char stores alias everything, `cachewidth` was reloaded per pixel), texel address stepped with the carries of the 16-bit fractions instead of `(t>>16)*cachewidth` per pixel | `apps/quake/engine/d_scan.c` |
+| 3 | `R_DrawSurfaceBlock8_mip*`: locals, 32-bit texel loads and lit-pixel stores when aligned, same (partly unsigned) light arithmetic as the original | `apps/quake/engine/r_surf.c` |
+| 4 | Palette blitter: the targets of VP++ never set the TLM response status (the ISS sets `TLM_OK_RESPONSE` before `b_transport`); the blitter left it `INCOMPLETE` and printed a SystemC warning for every line (2.8 M lines per timedemo, ~20 % of the host time; the picture was correct). Fixed; the blitter now runs asynchronously on a second frame buffer (`vid.numpages = 2`) | `patches/riscv-vp-plusplus/0002-*`, `apps/quake/engine/vid_null.c`, `apps/quake/qg_vp.c` |
+| 5 | **Span unit**: SystemC/TLM accelerator at `0x13001000`, command ring (128 × 32 words) in guest RAM. Commands: textured spans + z (`D_DrawSpans8`, `D_DrawZSpans`), turbulent spans + z (`Turbulent8`), surface building (`R_DrawSurface` with the block drawers; the lightmap is built by the CPU directly into a slot of the ring). The guest continues after queueing; it waits at the end of `D_DrawSurfaces` (span buffer reuse, z buffer for the models), in `D_SCAlloc` (fragment header inside data the unit may still read; with `-qgspan` only also on every eviction and redraw of a cache block) and in `D_FlushCaches`. Options `-qgspan` (spans) and `-qgsurf` (spans + surfaces) | `patches/riscv-vp-plusplus/0003-*`, `apps/quake/spanunit.c`, `apps/quake/engine/d_edge.c`, `d_surf.c`, `r_surf.c` |
+| 6 | Bit-exact device: GCC fuses `a*b+c` into `fmadd.s` on RISC-V; the engine is now compiled with `-ffp-contract=off` and the device code with contraction off, float→int conversions use the RISC-V saturation semantics | `Makefile`, `span_unit.h` |
+| 7 | Run-time resolution `-qgres WxH` (320…800 × 200…480, W multiple of 8): buffers allocated in `VID_Init`, 2× scaling if it fits, else 1×; `maxwarpwidth/height` limited to 320×200 like WinQuake (the original allowed 240 lines, but the warp buffer in `r_main.c` has 200) | `apps/quake/engine/vid_null.c`, `apps/quake/qg_vp.c` |
+
+Span unit timing model (100 MHz, 32-bit bus, 4 setup cycles per burst like the blitter): descriptor fetch, per span
+espan fetch + 12 setup cycles + 1 cycle per pixel + colour and z write bursts; surfaces: per block row a texel read
+burst, 1 texel/cycle (on-chip colormap), a write burst. Stages are not overlapped (conservative). Memory is accessed
+directly (like the ISS with DMI); the traffic is accounted for in the timing model.
+
+### Correctness: frame hash
+
+`scripts/timedemo.py --hash` runs `timedemo demo1` with `-qgcrc`: the platform layer then uses a fixed clock
+(20 ms per main-loop iteration, otherwise the demo interpolation follows the host speed) and prints an FNV hash over
+all frames, skipping the first 30 (they still show the console with the build time). Results:
+
+| Build / mode | 320×240 | 640×480 |
+|---|---|---|
+| original engine loops (`FASTRENDER=0`), CPU | `34cd7cc1` | |
+| optimised loops, CPU | `34cd7cc1` | `d90aecdb` |
+| `-qgspan` | `34cd7cc1` | |
+| `-qgsurf` (+ double-buffered blitter) | `34cd7cc1` | `d90aecdb` |
+
+(Before `-ffp-contract=off` the CPU builds gave `fb1ae1f6`, identical for O2/O3 and original/optimised loops.)
+
+### Results
+
+`timedemo demo1`, shareware, RV32, `--use-dmi --use-dbbcache --use-lscache`, quantum 100 µs, sequential runs on the
+16-core host (another VP was running on the host at the same time, wall-clock values ±3 %).
+Command: `scripts/bench-phase8.sh`; raw data: [results/m9-phase8.jsonl](results/m9-phase8.jsonl).
+
+| Variant (320×240) | sim FPS | sim ms / frame | Minstr / frame | wall FPS |
+|---|---|---|---|---|
+| M8 state (original loops, `-O2`), blitter | 12.69 | 78.8 | 3.93 | 57.3 |
+| + `-O3`, Zba/Zbb/Zbs | 13.95 | 71.7 | 3.40 | 61.0 |
+| + optimised loops | 15.65 | 63.9 | 3.67 | 60.5 |
+| + span unit (`-qgspan`) | 24.40 | 41.0 | 2.03 | 84.5 |
+| **+ surface building (`-qgsurf`)** | **30.58** | **32.7** | **1.49** | **98.6** |
+
+The M8 state measures 57.3 instead of 47.7 wall FPS because of the blitter warning fix and the asynchronous blit.
+
+| Resolution | CPU (optimised loops): sim / wall FPS | `-qgsurf`: sim / wall FPS |
+|---|---|---|
+| 320×240 (2×) | 15.65 / 60.5 | 30.58 / 98.6 |
+| 400×240 (2×, fills 800×480) | 14.17 / 55.3 | 30.04 / 95.7 |
+| 640×480 (1×) | 5.37 / 21.3 | 14.15 / 47.8 |
+| 800×480 (1×, fills the screen) | 4.70 / 19.8 | 14.03 / 45.0 |
+
+Tried without effect on the wall-clock speed (same timedemo): TLM quantum 1 ms (58.5 vs. 57.7 FPS), VP built with
+`-march=native` (58.6), PGO build of the VP trained on three timedemo runs (58.0). A host profile (gperftools) shows
+the ISS dispatcher `exec_steps` as the main cost; it is limited by indirect jumps, which these options do not change.
+
+### Profile with all accelerations
+
+Command: `scripts/profile-run.sh --tag m9-surf --extra-args "-qgblit -qgsurf" --save` (quantum 10 ns);
+[results/m9-surf-profile.md](results/m9-surf-profile.md). Total 30.76 ms and 1.41 Minstr per frame (32.5 FPS at this quantum).
+
+| Function | sim % | sim ms / frame |
+|---|---|---|
+| `D_PolysetDrawSpans8` (alias models) | 13.2 | 4.06 |
+| `R_GenerateSpans` | 10.1 | 3.11 |
+| `R_LeadingEdge` | 8.8 | 2.71 |
+| `D_PolysetScanLeftEdge` | 8.4 | 2.57 |
+| `R_RenderFace` | 6.3 | 1.93 |
+| `D_SpanUnitWait` (waiting for the unit at the end of `D_DrawSurfaces`) | 6.0 | 1.84 |
+| `R_EmitEdge` | 5.1 | 1.57 |
+| `R_RecursiveWorldNode` | 4.2 | 1.30 |
+| `R_StepActiveU` | 4.1 | 1.27 |
+
+The pixel work of the world is gone from the CPU; what remains are the alias models (~10 ms with setup) and the
+edge/span setup (~13 ms). `QG_DrawFrame` no longer appears (asynchronous blit).
+
+### Screenshots
+
+| 400×240 (full screen) | 640×480 | 800×480 |
+|---|---|---|
+| ![](screenshots/m9-res-400x240.png) | ![](screenshots/m9-res-640x480.png) | ![](screenshots/m9-res-800x480.png) |
+
+### Videos
+
+| Video | Content |
+|---|---|
+| [m9-cpu-vs-spanunit-timedemo.webm](videos/m9-cpu-vs-spanunit-timedemo.webm) | `timedemo demo1` side by side, real time at quantum 100 µs: blitter only (left) vs. span unit `-qgsurf` (right, finishes the demo in about half the time) |
+| [m9-showcase-400x240-fullscreen.webm](videos/m9-showcase-400x240-fullscreen.webm) | attract mode at 400×240, 2× scaled to the full 800×480 screen, `-qgblit -qgsurf` |
+| [m9-showcase-640x480.webm](videos/m9-showcase-640x480.webm) | attract mode at 640×480, `-qgblit -qgsurf` |

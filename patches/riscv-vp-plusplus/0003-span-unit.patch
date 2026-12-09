@@ -1,0 +1,538 @@
+diff --git a/vp/src/platform/common/span_unit.h b/vp/src/platform/common/span_unit.h
+new file mode 100644
+index 00000000..bd4964c5
+--- /dev/null
++++ b/vp/src/platform/common/span_unit.h
+@@ -0,0 +1,480 @@
++#ifndef RISCV_VP_SPAN_UNIT_H
++#define RISCV_VP_SPAN_UNIT_H
++
++/*
++ * Span unit (quake-riscv-vpp project): a texture-mapping accelerator for Quake's software renderer.
++ * It draws the perspective-correct textured spans of a surface (D_DrawSpans8) and their z values
++ * (D_DrawZSpans), bit-exact with the C code of the engine compiled with -ffp-contract=off, and it
++ * builds lit surfaces in the surface cache (R_DrawSurface with R_DrawSurfaceBlock8_mip*), bit-exact.
++ * Both kinds of command go through the same ring, so a surface is always built before spans that use
++ * it are drawn.
++ *
++ * Command ring: the guest writes 32-word descriptors into a ring in RAM and advances HEAD; the unit
++ * processes them in order and advances TAIL. The guest continues meanwhile (e.g. builds the next
++ * surface cache) and waits for TAIL == HEAD only when it needs the results or reuses the memory.
++ *
++ * Registers (32-bit accesses):
++ *   0x000 RING_BASE   address of the ring (descriptors of 128 bytes)
++ *   0x004 RING_SIZE   number of descriptors (power of two)
++ *   0x008 HEAD        written by the guest: index of the next free descriptor (starts the unit)
++ *   0x00C TAIL        read-only: index of the next descriptor to process
++ *   0x010 STATUS      read-only: bit 0 busy, bit 1 error (a descriptor or span pointed outside RAM)
++ *   0x014 PIXELS      read-only: pixels drawn (statistics, wraps)
++ *   0x018 BUSY_CYCLES read-only: modelled busy cycles (statistics, wraps)
++ *   0x01C SPANS       read-only: spans drawn (statistics, wraps)
++ *   0x020 TEXELS      read-only: surface cache texels built (statistics, wraps)
++ *
++ * Span descriptor (words): 0 flags (bit0 texture, bit1 z, bit3 turbulent texture = Turbulent8 for water,
++ *   slime, lava, teleporters), 1 cacheblock, 2 cachewidth, 3 first espan,
++ *   4 viewbuffer, 5 screenwidth, 6 zbuffer, 7 zwidth (in shorts), 8 sadjust, 9 tadjust,
++ *   10 bbextents, 11 bbextentt, 12..20 floats: sdivzorigin, sdivzstepu, sdivzstepv, tdivzorigin,
++ *   tdivzstepu, tdivzstepv, ziorigin, zistepu, zistepv, 21 turbulence table (int[128], r_turb_turb).
++ * espan_t in guest memory: int u, v, count; espan_t *pnext (16 bytes).
++ *
++ * Surface descriptor (words): 0 flags (bit2), 1 mip level, 2 texture (r_source), 3 texture width
++ *   (at this mip), 4 texture height, 5 soffset, 6 basetptr, 7 destination, 8 destination row bytes,
++ *   9 horizontal blocks, 10 vertical blocks, 11 light width, 12 lightmap (blocklights, 32-bit values),
++ *   13 colormap (256 * 64 bytes).
++ *
++ * Memory: the unit reads and writes guest RAM directly (like the ISS with DMI); the bus traffic is
++ * accounted for in the timing model instead of TLM transactions per texel.
++ *
++ * Timing model (100 MHz like the core, 32-bit bus with 4 setup cycles per burst like the blitter):
++ *   descriptor fetch: 4 + 21 cycles
++ *   per span: espan fetch 4 + 4 cycles, setup (first 1/z, s, t: divider latency) 12 cycles,
++ *             1 cycle per pixel (texel fetch from a texel cache, perspective divide every 8 pixels
++ *             pipelined), colour write burst 4 + ceil(count / 4), z write burst 4 + ceil(count / 2).
++ *   The pipeline stages are not overlapped (conservative).
++ *   surfaces: descriptor 4 + 14, lightmap read 4 + words, then per row of a block (N = 16 >> mip
++ *             texels): texel read burst 4 + ceil(N / 4), N cycles (light interpolation and colormap
++ *             lookup in an on-chip colormap RAM, 1 texel/cycle), write burst 4 + ceil(N / 4).
++ */
++
++#include <tlm_utils/simple_target_socket.h>
++
++#include <cmath>
++#include <cstdint>
++#include <cstring>
++#include <systemc>
++
++#pragma GCC push_options
++/* the guest engine is compiled with -ffp-contract=off: no fused multiply-add here either */
++#pragma GCC optimize("fp-contract=off")
++
++class SpanUnit : public sc_core::sc_module {
++   public:
++	tlm_utils::simple_target_socket<SpanUnit> tsock;
++
++	static constexpr unsigned BUS_BYTES = 4;
++	static constexpr unsigned BURST_SETUP = 4;
++	static constexpr unsigned DESC_WORDS = 32;
++
++	SC_HAS_PROCESS(SpanUnit);
++
++	SpanUnit(sc_core::sc_module_name, uint8_t *ram, uint64_t ram_base, uint64_t ram_size,
++	         sc_core::sc_time clock_cycle = sc_core::sc_time(10, sc_core::SC_NS))
++	    : ram(ram), ram_base(ram_base), ram_size(ram_size), clock_cycle(clock_cycle) {
++		tsock.register_b_transport(this, &SpanUnit::transport);
++		SC_THREAD(run);
++	}
++
++   private:
++	uint8_t *ram;
++	uint64_t ram_base, ram_size;
++	sc_core::sc_time clock_cycle;
++	sc_core::sc_event kick;
++	uint32_t ring_base = 0, ring_size = 0, head = 0, tail = 0;
++	bool busy = false, error = false;
++	uint32_t stat_pixels = 0, stat_cycles = 0, stat_spans = 0, stat_texels = 0;
++
++	void transport(tlm::tlm_generic_payload &trans, sc_core::sc_time &delay) {
++		uint64_t addr = trans.get_address();
++		uint32_t *data = (uint32_t *)trans.get_data_ptr();
++		trans.set_response_status(tlm::TLM_OK_RESPONSE);
++		delay += clock_cycle;
++		if (trans.get_data_length() != 4 || (addr & 3)) {
++			trans.set_response_status(tlm::TLM_GENERIC_ERROR_RESPONSE);
++			return;
++		}
++		if (trans.is_write()) {
++			switch (addr) {
++				case 0x000: ring_base = *data; break;
++				case 0x004: ring_size = *data; head = tail = 0; break;
++				case 0x008:
++					head = *data;
++					kick.notify(delay); /* effective at the initiator's local time */
++					break;
++				default: break;
++			}
++			return;
++		}
++		switch (addr) {
++			case 0x000: *data = ring_base; break;
++			case 0x004: *data = ring_size; break;
++			case 0x008: *data = head; break;
++			case 0x00C: *data = tail; break;
++			case 0x010: *data = (busy ? 1 : 0) | (error ? 2 : 0); break;
++			case 0x014: *data = stat_pixels; break;
++			case 0x018: *data = stat_cycles; break;
++			case 0x01C: *data = stat_spans; break;
++			case 0x020: *data = stat_texels; break;
++			default: *data = 0; break;
++		}
++	}
++
++	uint8_t *mem(uint32_t addr, uint64_t len) {
++		uint64_t off = (uint64_t)addr - ram_base;
++		if ((uint64_t)addr < ram_base || off + len > ram_size) {
++			error = true;
++			return nullptr;
++		}
++		return ram + off;
++	}
++
++	static uint32_t rd32(const uint8_t *p) {
++		uint32_t v;
++		std::memcpy(&v, p, 4);
++		return v;
++	}
++	static float rdf(const uint8_t *p) {
++		float v;
++		std::memcpy(&v, p, 4);
++		return v;
++	}
++
++	/* RISC-V fcvt.w.s / fcvt.w.d with rtz: truncate, saturate, NaN -> INT32_MAX */
++	template <typename F>
++	static int32_t cvt_w(F x) {
++		if (std::isnan(x))
++			return INT32_MAX;
++		if (x >= (F)2147483648.0)
++			return INT32_MAX;
++		if (x <= (F)-2147483649.0)
++			return INT32_MIN;
++		return (int32_t)x;
++	}
++
++	static uint64_t burst(uint64_t bytes) {
++		return BURST_SETUP + (bytes + BUS_BYTES - 1) / BUS_BYTES;
++	}
++
++	struct Desc {
++		uint32_t flags, cacheblock, cachewidth, spans, viewbuffer, screenwidth, zbuffer, zwidth;
++		int32_t sadjust, tadjust, bbextents, bbextentt;
++		float sdivzorigin, sdivzstepu, sdivzstepv, tdivzorigin, tdivzstepu, tdivzstepv, ziorigin, zistepu, zistepv;
++		uint32_t turb;
++	};
++
++	/* Turbulent8 + D_DrawTurbulent8Span for one span (64x64 texture, 16-pixel segments) */
++	void draw_turb_span(const Desc &d, int u, int v, int count) {
++		uint8_t *pdest = mem(d.viewbuffer + (uint32_t)(d.screenwidth * v + u), count);
++		const uint8_t *pbase = mem(d.cacheblock, 64 * 64);
++		const uint8_t *turbp = mem(d.turb, 128 * 4);
++		if (!pdest || !pbase || !turbp)
++			return;
++		int32_t turb[128];
++		std::memcpy(turb, turbp, sizeof(turb));
++		const float sdivz16stepu = d.sdivzstepu * 16, tdivz16stepu = d.tdivzstepu * 16, zi16stepu = d.zistepu * 16;
++		float du = (float)u, dv = (float)v;
++		float sdivz = d.sdivzorigin + dv * d.sdivzstepv + du * d.sdivzstepu;
++		float tdivz = d.tdivzorigin + dv * d.tdivzstepv + du * d.tdivzstepu;
++		float zi = d.ziorigin + dv * d.zistepv + du * d.zistepu;
++		float z = (float)0x10000 / zi;
++		int32_t s = (int32_t)((uint32_t)cvt_w(sdivz * z) + (uint32_t)d.sadjust);
++		if (s > d.bbextents)
++			s = d.bbextents;
++		else if (s < 0)
++			s = 0;
++		int32_t t = (int32_t)((uint32_t)cvt_w(tdivz * z) + (uint32_t)d.tadjust);
++		if (t > d.bbextentt)
++			t = d.bbextentt;
++		else if (t < 0)
++			t = 0;
++		int32_t sstep = 0, tstep = 0, snext, tnext;
++		do {
++			int spancount = count >= 16 ? 16 : count;
++			count -= spancount;
++			if (count) {
++				sdivz += sdivz16stepu;
++				tdivz += tdivz16stepu;
++				zi += zi16stepu;
++				z = (float)0x10000 / zi;
++				snext = (int32_t)((uint32_t)cvt_w(sdivz * z) + (uint32_t)d.sadjust);
++				if (snext > d.bbextents)
++					snext = d.bbextents;
++				else if (snext < 16)
++					snext = 16;
++				tnext = (int32_t)((uint32_t)cvt_w(tdivz * z) + (uint32_t)d.tadjust);
++				if (tnext > d.bbextentt)
++					tnext = d.bbextentt;
++				else if (tnext < 16)
++					tnext = 16;
++				sstep = (snext - s) >> 4;
++				tstep = (tnext - t) >> 4;
++			} else {
++				float spancountminus1 = (float)(spancount - 1);
++				sdivz += d.sdivzstepu * spancountminus1;
++				tdivz += d.tdivzstepu * spancountminus1;
++				zi += d.zistepu * spancountminus1;
++				z = (float)0x10000 / zi;
++				snext = (int32_t)((uint32_t)cvt_w(sdivz * z) + (uint32_t)d.sadjust);
++				if (snext > d.bbextents)
++					snext = d.bbextents;
++				else if (snext < 16)
++					snext = 16;
++				tnext = (int32_t)((uint32_t)cvt_w(tdivz * z) + (uint32_t)d.tadjust);
++				if (tnext > d.bbextentt)
++					tnext = d.bbextentt;
++				else if (tnext < 16)
++					tnext = 16;
++				if (spancount > 1) {
++					sstep = (snext - s) / (spancount - 1);
++					tstep = (tnext - t) / (spancount - 1);
++				}
++			}
++			s = s & ((128 << 16) - 1);
++			t = t & ((128 << 16) - 1);
++			do {
++				int sturb = (int32_t)((uint32_t)s + (uint32_t)turb[(t >> 16) & 127]) >> 16 & 63;
++				int tturb = (int32_t)((uint32_t)t + (uint32_t)turb[(s >> 16) & 127]) >> 16 & 63;
++				*pdest++ = pbase[(tturb << 6) + sturb];
++				s = (int32_t)((uint32_t)s + (uint32_t)sstep);
++				t = (int32_t)((uint32_t)t + (uint32_t)tstep);
++			} while (--spancount > 0);
++			s = snext;
++			t = tnext;
++		} while (count > 0);
++	}
++
++	/* D_DrawSpans8 for one span (original C algorithm) */
++	void draw_span(const Desc &d, int u, int v, int count) {
++		uint8_t *pdest = mem(d.viewbuffer + (uint32_t)(d.screenwidth * v + u), count);
++		if (!pdest)
++			return;
++		const uint8_t *pbase = mem(d.cacheblock, 0);
++		if (!pbase)
++			return;
++		const uint64_t cache_room = ram_size - ((uint64_t)d.cacheblock - ram_base);
++		const float sdivz8stepu = d.sdivzstepu * 8, tdivz8stepu = d.tdivzstepu * 8, zi8stepu = d.zistepu * 8;
++		float du = (float)u, dv = (float)v;
++		float sdivz = d.sdivzorigin + dv * d.sdivzstepv + du * d.sdivzstepu;
++		float tdivz = d.tdivzorigin + dv * d.tdivzstepv + du * d.tdivzstepu;
++		float zi = d.ziorigin + dv * d.zistepv + du * d.zistepu;
++		float z = (float)0x10000 / zi;
++		int32_t s = (int32_t)((uint32_t)cvt_w(sdivz * z) + (uint32_t)d.sadjust);
++		if (s > d.bbextents)
++			s = d.bbextents;
++		else if (s < 0)
++			s = 0;
++		int32_t t = (int32_t)((uint32_t)cvt_w(tdivz * z) + (uint32_t)d.tadjust);
++		if (t > d.bbextentt)
++			t = d.bbextentt;
++		else if (t < 0)
++			t = 0;
++		int32_t sstep = 0, tstep = 0, snext, tnext;
++		do {
++			int spancount = count >= 8 ? 8 : count;
++			count -= spancount;
++			if (count) {
++				sdivz += sdivz8stepu;
++				tdivz += tdivz8stepu;
++				zi += zi8stepu;
++				z = (float)0x10000 / zi;
++				snext = (int32_t)((uint32_t)cvt_w(sdivz * z) + (uint32_t)d.sadjust);
++				if (snext > d.bbextents)
++					snext = d.bbextents;
++				else if (snext < 8)
++					snext = 8;
++				tnext = (int32_t)((uint32_t)cvt_w(tdivz * z) + (uint32_t)d.tadjust);
++				if (tnext > d.bbextentt)
++					tnext = d.bbextentt;
++				else if (tnext < 8)
++					tnext = 8;
++				sstep = (snext - s) >> 3;
++				tstep = (tnext - t) >> 3;
++			} else {
++				float spancountminus1 = (float)(spancount - 1);
++				sdivz += d.sdivzstepu * spancountminus1;
++				tdivz += d.tdivzstepu * spancountminus1;
++				zi += d.zistepu * spancountminus1;
++				z = (float)0x10000 / zi;
++				snext = (int32_t)((uint32_t)cvt_w(sdivz * z) + (uint32_t)d.sadjust);
++				if (snext > d.bbextents)
++					snext = d.bbextents;
++				else if (snext < 8)
++					snext = 8;
++				tnext = (int32_t)((uint32_t)cvt_w(tdivz * z) + (uint32_t)d.tadjust);
++				if (tnext > d.bbextentt)
++					tnext = d.bbextentt;
++				else if (tnext < 8)
++					tnext = 8;
++				if (spancount > 1) {
++					sstep = (snext - s) / (spancount - 1);
++					tstep = (tnext - t) / (spancount - 1);
++				}
++			}
++			do {
++				int64_t off = (int64_t)(s >> 16) + (int64_t)(t >> 16) * (int32_t)d.cachewidth;
++				if (off < 0 || (uint64_t)off >= cache_room) {
++					error = true;
++					return;
++				}
++				*pdest++ = pbase[off];
++				s = (int32_t)((uint32_t)s + (uint32_t)sstep);
++				t = (int32_t)((uint32_t)t + (uint32_t)tstep);
++			} while (--spancount > 0);
++			s = snext;
++			t = tnext;
++		} while (count > 0);
++	}
++
++	/* D_DrawZSpans for one span */
++	void draw_zspan(const Desc &d, int u, int v, int count) {
++		uint8_t *pz = mem(d.zbuffer + 2u * (uint32_t)(d.zwidth * v + u), 2ull * count);
++		if (!pz)
++			return;
++		const int32_t izistep = cvt_w(d.zistepu * (float)0x8000 * (float)0x10000);
++		float du = (float)u, dv = (float)v;
++		double zi = (double)(d.ziorigin + dv * d.zistepv + du * d.zistepu);
++		uint32_t izi = (uint32_t)cvt_w(zi * 0x8000 * 0x10000);
++		for (int i = 0; i < count; i++) {
++			uint16_t z16 = (uint16_t)((int32_t)izi >> 16);
++			std::memcpy(pz + 2 * i, &z16, 2);
++			izi += (uint32_t)izistep;
++		}
++	}
++
++	/* R_DrawSurface + R_DrawSurfaceBlock8_mip* (original C algorithm, integer only) */
++	uint64_t build_surface(const uint8_t *p) {
++		const uint32_t mip = rd32(p + 4) & 3, source = rd32(p + 8), texwidth = rd32(p + 12), tmax = rd32(p + 16);
++		uint32_t soffset = rd32(p + 20);
++		const uint32_t basetptr = rd32(p + 24), dest = rd32(p + 28), rowbytes = rd32(p + 32);
++		const uint32_t nh = rd32(p + 36), nv = rd32(p + 40), lightwidth = rd32(p + 44), lights = rd32(p + 48);
++		const uint32_t colormap = rd32(p + 52);
++		const int N = 16 >> mip, SHIFT = 4 - mip;
++		const uint32_t smax = texwidth, sourcemax = source + tmax * smax, stepback = tmax * texwidth;
++		const uint32_t lwords = lightwidth * (nv + 1) + 1;
++		const uint8_t *L = mem(lights, 4ull * lwords);
++		const uint8_t *cmap = mem(colormap, 256 * 64);
++		const uint8_t *tex = mem(source, (uint64_t)tmax * texwidth);
++		uint8_t *dst = mem(dest, (uint64_t)rowbytes * nv * N);
++		if (!L || !cmap || !tex || !dst || nh * N > rowbytes || !smax)
++			return 1;
++		uint64_t cycles = burst(14 * 4) + burst(4ull * lwords);
++		for (uint32_t u = 0; u < nh; u++) {
++			uint32_t lightptr = u;
++			uint8_t *prowdest = dst + u * N;
++			uint32_t psource = basetptr + soffset;
++			for (uint32_t v = 0; v < nv; v++) {
++				int32_t ll = (int32_t)rd32(L + 4 * lightptr), lr = (int32_t)rd32(L + 4 * (lightptr + 1));
++				lightptr += lightwidth;
++				int32_t lls = (int32_t)((rd32(L + 4 * lightptr) - (uint32_t)ll) >> SHIFT);
++				int32_t lrs = (int32_t)((rd32(L + 4 * (lightptr + 1)) - (uint32_t)lr) >> SHIFT);
++				for (int i = 0; i < N; i++) {
++					int32_t lightstep = (int32_t)((uint32_t)ll - (uint32_t)lr) >> SHIFT;
++					uint32_t light = (uint32_t)lr;
++					if (psource < source || psource + N > source + tmax * texwidth) {
++						error = true;
++						return cycles;
++					}
++					const uint8_t *ps = tex + (psource - source);
++					for (int b = N - 1; b >= 0; b--) {
++						prowdest[b] = cmap[(light & 0xFF00) + ps[b]];
++						light += (uint32_t)lightstep;
++					}
++					psource += texwidth;
++					lr = (int32_t)((uint32_t)lr + (uint32_t)lrs);
++					ll = (int32_t)((uint32_t)ll + (uint32_t)lls);
++					prowdest += rowbytes;
++					cycles += 2 * burst(N) + N;
++				}
++				if (psource >= sourcemax)
++					psource -= stepback;
++			}
++			soffset += N;
++			if (soffset >= smax)
++				soffset = 0;
++		}
++		stat_texels += nh * nv * N * N;
++		return cycles;
++	}
++
++	uint64_t process(uint32_t index) {
++		const uint8_t *p = mem(ring_base + (index & (ring_size - 1)) * DESC_WORDS * 4, DESC_WORDS * 4);
++		if (!p)
++			return 1;
++		if (rd32(p) & 4)
++			return build_surface(p);
++		Desc d;
++		d.flags = rd32(p + 0);
++		d.cacheblock = rd32(p + 4);
++		d.cachewidth = rd32(p + 8);
++		d.spans = rd32(p + 12);
++		d.viewbuffer = rd32(p + 16);
++		d.screenwidth = rd32(p + 20);
++		d.zbuffer = rd32(p + 24);
++		d.zwidth = rd32(p + 28);
++		d.sadjust = (int32_t)rd32(p + 32);
++		d.tadjust = (int32_t)rd32(p + 36);
++		d.bbextents = (int32_t)rd32(p + 40);
++		d.bbextentt = (int32_t)rd32(p + 44);
++		d.sdivzorigin = rdf(p + 48);
++		d.sdivzstepu = rdf(p + 52);
++		d.sdivzstepv = rdf(p + 56);
++		d.tdivzorigin = rdf(p + 60);
++		d.tdivzstepu = rdf(p + 64);
++		d.tdivzstepv = rdf(p + 68);
++		d.ziorigin = rdf(p + 72);
++		d.zistepu = rdf(p + 76);
++		d.zistepv = rdf(p + 80);
++		d.turb = rd32(p + 84);
++
++		uint64_t cycles = burst(21 * 4);
++		uint32_t sp = d.spans;
++		for (int n = 0; sp && n < 1 << 20; n++) {
++			const uint8_t *e = mem(sp, 16);
++			if (!e)
++				break;
++			int u = (int32_t)rd32(e), v = (int32_t)rd32(e + 4), count = (int32_t)rd32(e + 8);
++			sp = rd32(e + 12);
++			cycles += burst(16) + 12;
++			if (count <= 0)
++				continue;
++			if (d.flags & 8) {
++				draw_turb_span(d, u, v, count);
++				cycles += count + burst(count);
++			} else if (d.flags & 1) {
++				draw_span(d, u, v, count);
++				cycles += count + burst(count);
++			}
++			if (d.flags & 2) {
++				draw_zspan(d, u, v, count);
++				cycles += burst(2ull * count);
++			}
++			stat_pixels += count;
++			stat_spans++;
++		}
++		return cycles;
++	}
++
++	void run() {
++		while (true) {
++			while (tail == head)
++				sc_core::wait(kick);
++			busy = true;
++			/* process everything queued so far, each command followed by its modelled time */
++			uint32_t end = head;
++			while (tail != end) {
++				uint64_t c = process(tail);
++				stat_cycles += (uint32_t)c;
++				sc_core::wait(clock_cycle * (double)c);
++				tail++;
++			}
++			busy = false;
++		}
++	}
++};
++
++#pragma GCC pop_options
++
++#endif /* RISCV_VP_SPAN_UNIT_H */
+diff --git a/vp/src/platform/linux/linux_main.cpp b/vp/src/platform/linux/linux_main.cpp
+--- a/vp/src/platform/linux/linux_main.cpp
++++ b/vp/src/platform/linux/linux_main.cpp
+@@ -70,6 +70,7 @@
+ #include "platform/common/tagged_memory.h"
+ #include "platform/common/vncsimplefb.h"
+ #include "platform/common/palette_blitter.h" /* quake-riscv-vpp */
++#include "platform/common/span_unit.h"       /* quake-riscv-vpp */
+ #include "platform/common/vncsimpleinputkbd.h"
+ #include "platform/common/vncsimpleinputptr.h"
+ #include "prci.h"
+@@ -153,6 +154,8 @@
+ 	addr_t vncsimpleinputkbd_end_addr = 0x12001fff;
+ 	addr_t palette_blitter_start_addr = 0x13000000; /* quake-riscv-vpp */
+ 	addr_t palette_blitter_end_addr = 0x13000fff;
++	addr_t span_unit_start_addr = 0x13001000; /* quake-riscv-vpp */
++	addr_t span_unit_end_addr = 0x13001fff;
+ 	addr_t mram_root_start_addr = 0x40000000;
+ 	addr_t mram_root_size = 1024u * 1024u * (unsigned int)(MRAM_SIZE_MB);
+ 	addr_t mram_root_end_addr = mram_root_start_addr + mram_root_size - 1;
+@@ -308,13 +311,14 @@
+ #else
+ 	SimpleMemory mem("SimpleMemory", opt.mem_size);
+ #endif
++	SpanUnit span_unit("SpanUnit", mem.data, opt.mem_start_addr, mem.get_size()); /* quake-riscv-vpp */
+ 	SimpleMemory dtb_rom("DTB_ROM", opt.dtb_rom_size);
+ 	ELFLoader loader(opt.input_program.c_str());
+ 	NetTrace *debug_bus = nullptr;
+ 	if (opt.use_debug_bus) {
+ 		debug_bus = new NetTrace(opt.debug_bus_port);
+ 	}
+-	SimpleBus<NUM_CORES + 2, 21> bus("SimpleBus", debug_bus, opt.break_on_transaction);
++	SimpleBus<NUM_CORES + 2, 22> bus("SimpleBus", debug_bus, opt.break_on_transaction);
+ 	SyscallHandler sys("SyscallHandler");
+ 	SIFIVE_PLIC plic("PLIC", true, NUM_CORES, 53);
+ 	LWRT_CLINT<NUM_CORES> clint("CLINT");
+@@ -407,6 +411,7 @@
+ 	bus.ports[18] = new PortMapping(opt.mram_data_start_addr, opt.mram_data_end_addr, mramData);
+ 	bus.ports[19] = new PortMapping(opt.i2c_start_addr, opt.i2c_end_addr, i2c);
+ 	bus.ports[20] = new PortMapping(opt.palette_blitter_start_addr, opt.palette_blitter_end_addr, palette_blitter);
++	bus.ports[21] = new PortMapping(opt.span_unit_start_addr, opt.span_unit_end_addr, span_unit);
+ 	bus.mapping_complete();
+ 
+ 	// connect TLM sockets
+@@ -436,6 +441,7 @@
+ 	bus.isocks[18].bind(mramData.tsock);
+ 	bus.isocks[19].bind(i2c.tsock);
+ 	bus.isocks[20].bind(palette_blitter.tsock);
++	bus.isocks[21].bind(span_unit.tsock);
+ 
+ 	// connect interrupt signals/communication
+ 	for (size_t i = 0; i < NUM_CORES; i++) {

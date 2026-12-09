@@ -11,7 +11,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VP_BIN="$ROOT/third_party/riscv-vp-plusplus/vp/build/bin"
+# VP_BIN=<dir> selects another VP build (e.g. a PGO build, see scripts/build-vp.sh)
+VP_BIN="${VP_BIN:-$ROOT/third_party/riscv-vp-plusplus/vp/build/bin}"
 
 XLEN=32
 OPTS=()

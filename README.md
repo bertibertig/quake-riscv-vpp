@@ -10,10 +10,13 @@ See [plan.md](plan.md) for the project plan and [docs/proposal.md](docs/proposal
 ## Status
 
 Quake runs bare-metal on `linux32-sc-vp` (shareware and full version) and is playable via VNC.
-With all ISS optimisations and a TLM quantum of 100 µs, `timedemo demo1` reaches 10.1 FPS in simulated time
-(100 MHz model) and 18–32 FPS wall-clock depending on the host. With the accelerations of Phase 6
-(hardware-double math, palette blitter `-qgblit`) it reaches **12.5 FPS simulated (+24 %)** and 47.7 FPS
-wall-clock on a 32-thread host (+51 %). A hotspot profile (M7) shows where the time goes.
+`timedemo demo1` at 320×240 reaches **30.6 FPS in simulated time** (100 MHz model) and **98.6 FPS wall-clock**
+(what the VNC user sees) with all accelerations: optimised engine loops, the palette blitter and the span unit,
+a texture-mapping accelerator added to VP++ (start values: 10.1 / 31.6 FPS). Higher resolutions up to 800×480
+are selectable at run time (640×480: 14.1 simulated / 47.8 wall-clock FPS).
+
+For the presentation: [docs/implementation.md](docs/implementation.md) (how the port works) and
+[docs/optimization.md](docs/optimization.md) (how it was made 3× faster), both in plain language.
 Progress, screenshots, videos and measurements: [docs/milestones.md](docs/milestones.md); notes on VP++ timing:
 [docs/vp-findings.md](docs/vp-findings.md); playtest checklist: [docs/playtest.md](docs/playtest.md).
 
@@ -81,6 +84,7 @@ make run-hello     # run it; connect with: vncviewer localhost:5900 (ESC quits)
 make quake         # build Quake (RV32)
 make run-quake     # run the shareware, VNC on port 5900
 make run-quake GAME=full QUAKE_ARGS='+map e2m1'   # full version, with a Quake command line
+make run-quake QUANTUM=100000 QUAKE_ARGS='-qgblit -qgsurf -qgres 400x240'   # fastest, full screen (patched VP)
 ```
 
 Exit the VP with `Ctrl-a` followed by `Ctrl-x`.
@@ -101,6 +105,8 @@ scripts/vnc-screenshot.py shot.png --send key:esc key:enter    # screenshot + au
 scripts/mkimage.py out.img id1/pak0.pak=/path/PAK0.PAK 'quake.args=@+map e1m1'   # build a data image
 scripts/profile-run.sh --save                                   # hotspot profile of timedemo demo1 (M7)
 scripts/bench-accel.sh                                          # before/after measurement of the accelerations (M8)
+scripts/bench-phase8.sh                                         # step-by-step measurement of Phase 8 and the resolutions (M9)
+scripts/timedemo.py --hash --extra-args=-qgsurf                 # frame hash of demo1 (renderer regression test)
 scripts/record-showcase.sh out.webm --duration 60 --script "10:key:esc 13:key:enter"   # WebM video with scripted input
 make run-mathtest                                               # bit-exact test of apps/quake/fastmath.c on the VP
 ```
@@ -114,7 +120,14 @@ Benchmark and profile runs are never recorded.
 Quake command-line options added by this port (put them into `QUAKE_ARGS` / `quake.args`):
 `-mem <MB>` (hunk size, default 32), `-qgstats <N>` (statistics on the UART every N frames),
 `-qgexit` (power off after a timedemo), `-qgexitstart` (power off when the timed interval starts),
-`-qgblit` (use the palette blitter of the patched VP instead of the CPU for the framebuffer copy).
+`-qgblit` (use the palette blitter of the patched VP instead of the CPU for the framebuffer copy; asynchronous,
+two frame buffers), `-qgspan` (the span unit of the patched VP draws the textured, turbulent and z spans),
+`-qgsurf` (as `-qgspan`, and the unit also builds the surface cache), `-qgres WxH` (rendering resolution,
+320…800 × 200…480, default 320×240), `-qgcrc` (frame hash with a fixed clock, used by `timedemo.py --hash`).
+
+Build options: `OPT` (default `-O3`), `ISA_EXT` (default `_zba_zbb_zbs`), `FASTRENDER=0` (original engine loops),
+`FASTMATH=0` (newlib libm), `VARIANT=name` (build directory `build/rv32-name`), e.g. `make quake FASTRENDER=0 VARIANT=ref`.
+`VP_BIN=<dir>` makes the scripts use another VP build.
 
 ### Patches to RISC-V VP++
 
@@ -124,21 +137,71 @@ Quake command-line options added by this port (put them into `QUAKE_ARGS` / `qua
 |---|---|
 | `0001-iss-region-profiler.patch` | exact per-region profile of instructions, core cycles and simulated time (env `VP_PROFILE=<file>`) |
 | `0002-palette-blitter.patch` | palette blitter: DMA device at `0x13000000` that converts the 8-bit frame to RGB565 and writes it 2× scaled to the framebuffer, with a bus timing model |
+| `0003-span-unit.patch` | span unit: texture-mapping / surface-cache accelerator at `0x13001000` with a command ring in RAM and a timing model, bit-exact with the engine's C code |
 
-Without `VP_PROFILE` and without `-qgblit` the patched VP behaves like the original.
+Without `VP_PROFILE` and without the Quake options `-qgblit`/`-qgspan`/`-qgsurf` the patched VP behaves like the original.
+`scripts/build-vp.sh` remembers the applied patch set and reapplies all patches when it changes.
 
-## Layout
+## Folder structure
 
-| Path | Content |
-|---|---|
-| `bsp/` | bare-metal board support: startup code, linker script, drivers, trap handler (misaligned-access emulation), newlib syscalls, MRAM file system |
-| `apps/hello/` | Phase 1 test program (UART, framebuffer test pattern, input echo) |
-| `apps/quake/` | quakegeneric platform layer (`qg_vp.c`), system driver (`sys_vp.c`), hardware-double `floor`/`ceil`/`sqrt` (`fastmath.c`) |
-| `apps/mathtest/` | bit-exact test of `fastmath.c` against newlib's libm |
-| `patches/` | patches to RISC-V VP++ (profiler, palette blitter) |
-| `scripts/` | build/run helpers, data image tool, benchmarks, VNC screenshot tool |
-| `third_party/` | submodules: RISC-V VP++, quakegeneric |
-| `docs/` | proposal, milestones with screenshots and videos, measurement results, VP++ findings, playtest checklist, AI usage log |
+```
+quake-riscv-vpp/
+├── Makefile                 build of the bare-metal programs, data images, `make vp`, `make run-quake`
+├── plan.md                  project plan with all phases and their status
+├── README.md                this file
+├── .github/workflows/       CI: builds the bare-metal programs
+├── bsp/                     board support package: everything a program needs without an OS
+│   ├── crt0.S               start-up code (stack, BSS, FPU, trap vector, park other harts)
+│   ├── link.ld              linker script (program in RAM at 0x80000000)
+│   ├── platform.h           addresses of the VP++ devices
+│   ├── bsp.c, bsp.h         UART, framebuffer, keyboard/mouse drivers, timer, power-off
+│   ├── syscalls.c           newlib glue: printf → UART, malloc → heap, files → mramfs
+│   ├── mramfs.c, mramfs.h   read-only file system on the game data image (+ RAM files)
+│   └── trap.c               trap handler, emulates misaligned loads/stores
+├── apps/
+│   ├── hello/               Phase 1 test program (UART, test pattern, input echo)
+│   ├── mathtest/            bit-exact test of apps/quake/fastmath.c against newlib
+│   └── quake/               the Quake port
+│       ├── qg_vp.c          platform layer: video, blitter, input, command line, statistics, frame hash
+│       ├── sys_vp.c         system driver: clock, files, errors
+│       ├── fastmath.c       floor/ceil/sqrt/sin/cos with the hardware FPU
+│       ├── spanunit.c, .h   driver for the span unit (command ring)
+│       └── engine/          modified copies of engine files (marked [quake-riscv-vpp])
+│           ├── d_scan.c     faster textured span loop
+│           ├── r_surf.c     faster surface lighting, surface building on the span unit
+│           ├── d_edge.c     hands surfaces to the span unit
+│           ├── d_surf.c     surface cache: waits for the span unit before reusing memory
+│           └── vid_null.c   run-time resolution, two frame buffers
+├── patches/riscv-vp-plusplus/   my extensions of the simulator (applied by scripts/build-vp.sh)
+│   ├── 0001-iss-region-profiler.patch
+│   ├── 0002-palette-blitter.patch
+│   └── 0003-span-unit.patch
+├── scripts/
+│   ├── build-vp.sh          applies the patches, builds RISC-V VP++
+│   ├── run-vp.sh            starts a program on the VP
+│   ├── mkimage.py           packs game files + command line into a data image
+│   ├── timedemo.py          benchmark: wall-clock + simulated FPS, frame hash
+│   ├── bench-*.sh           measurement series (matrix M6, accelerations M8, Phase 8 M9)
+│   ├── matrix-table.py      table from the matrix results
+│   ├── profile-run.sh, profile.py   hotspot profile with the region profiler
+│   ├── vnc-screenshot.py    screenshot + scripted input via VNC
+│   └── vnc-record.py, record-showcase.sh, recorder-overhead.sh   WebM videos via VNC
+├── docs/
+│   ├── implementation.md    how the port works (presentation, plain language)
+│   ├── optimization.md      how it was made fast (presentation, plain language)
+│   ├── milestones.md        progress M0–M9 with measurements, screenshots, videos
+│   ├── vp-findings.md       observations about VP++ (time model, bugs)
+│   ├── playtest.md          what to check when playing
+│   ├── proposal.md          project proposal
+│   ├── ai-usage.md          log of AI tool usage (course rule)
+│   ├── results/             raw measurement data and profiles
+│   ├── screenshots/         screenshots per milestone
+│   └── videos/              milestone and showcase videos (WebM)
+├── third_party/             git submodules
+│   ├── riscv-vp-plusplus/   RISC-V VP++ (the simulator)
+│   └── quakegeneric/        Quake engine (WinQuake software renderer)
+└── build/                   build output, data images, logs (not committed)
+```
 
 ## License
 

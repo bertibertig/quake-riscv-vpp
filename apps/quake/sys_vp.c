@@ -182,9 +182,16 @@ void Sys_Quit (void)
 	exit (0);
 }
 
+// "-qgcrc": deterministic clock (qg_vp.c advances it by a fixed step per main-loop iteration),
+// so that the rendered frames do not depend on the host speed
+int qg_fixed_clock;
+double qg_fixed_time;
+
 double Sys_FloatTime (void)
 {
-	// CLINT mtime, 1 MHz simulated time
+	if (qg_fixed_clock)
+		return qg_fixed_time;
+	// "time" CSR: host wall-clock time on the linux VPs (LWRT_CLINT), in microseconds
 	return (double)time_us () / 1000000.0;
 }
 

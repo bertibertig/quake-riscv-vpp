@@ -1,9 +1,9 @@
 diff --git a/vp/src/platform/common/palette_blitter.h b/vp/src/platform/common/palette_blitter.h
 new file mode 100644
-index 00000000..5931f6ce
+index 00000000..350eec7f
 --- /dev/null
 +++ b/vp/src/platform/common/palette_blitter.h
-@@ -0,0 +1,179 @@
+@@ -0,0 +1,181 @@
 +#ifndef RISCV_VP_PALETTE_BLITTER_H
 +#define RISCV_VP_PALETTE_BLITTER_H
 +
@@ -143,7 +143,9 @@ index 00000000..5931f6ce
 +		trans.set_streaming_width(len);
 +		trans.set_byte_enable_ptr(nullptr);
 +		trans.set_dmi_allowed(false);
-+		trans.set_response_status(tlm::TLM_INCOMPLETE_RESPONSE);
++		/* like the ISS (core/common/mem.h): the VP++ targets (SimpleMemory, VNCSimpleFB) never set the
++		 * response status, only the bus reports address errors, so start with OK */
++		trans.set_response_status(tlm::TLM_OK_RESPONSE);
 +		isock->b_transport(trans, delay);
 +		if (trans.get_response_status() != tlm::TLM_OK_RESPONSE)
 +			SC_REPORT_WARNING("PaletteBlitter", "bus error during blit");
@@ -184,7 +186,6 @@ index 00000000..5931f6ce
 +
 +#endif /* RISCV_VP_PALETTE_BLITTER_H */
 diff --git a/vp/src/platform/linux/linux_main.cpp b/vp/src/platform/linux/linux_main.cpp
-index 46d6ddda..d027cb9d 100644
 --- a/vp/src/platform/linux/linux_main.cpp
 +++ b/vp/src/platform/linux/linux_main.cpp
 @@ -69,6 +69,7 @@
@@ -195,7 +196,7 @@ index 46d6ddda..d027cb9d 100644
  #include "platform/common/vncsimpleinputkbd.h"
  #include "platform/common/vncsimpleinputptr.h"
  #include "prci.h"
-@@ -150,6 +151,8 @@ struct LinuxOptions : public Options {
+@@ -150,6 +151,8 @@
  	addr_t vncsimpleinputptr_end_addr = 0x12000fff;
  	addr_t vncsimpleinputkbd_start_addr = 0x12001000;
  	addr_t vncsimpleinputkbd_end_addr = 0x12001fff;
@@ -204,7 +205,7 @@ index 46d6ddda..d027cb9d 100644
  	addr_t mram_root_start_addr = 0x40000000;
  	addr_t mram_root_size = 1024u * 1024u * (unsigned int)(MRAM_SIZE_MB);
  	addr_t mram_root_end_addr = mram_root_start_addr + mram_root_size - 1;
-@@ -311,7 +314,7 @@ int sc_main(int argc, char **argv) {
+@@ -311,7 +314,7 @@
  	if (opt.use_debug_bus) {
  		debug_bus = new NetTrace(opt.debug_bus_port);
  	}
@@ -213,7 +214,7 @@ index 46d6ddda..d027cb9d 100644
  	SyscallHandler sys("SyscallHandler");
  	SIFIVE_PLIC plic("PLIC", true, NUM_CORES, 53);
  	LWRT_CLINT<NUM_CORES> clint("CLINT");
-@@ -333,6 +336,7 @@ int sc_main(int argc, char **argv) {
+@@ -333,6 +336,7 @@
  	VNCSimpleFB vncsimplefb("VNCSimpleFB", vncServer);
  	VNCSimpleInputPtr vncsimpleinputptr("VNCSimpleInputPtr", vncServer, 10);
  	VNCSimpleInputKbd vncsimpleinputkbd("VNCSimpleInputKbd", vncServer, 11);
@@ -221,7 +222,7 @@ index 46d6ddda..d027cb9d 100644
  	DebugMemoryInterface dbg_if("DebugMemoryInterface");
  	MemoryMappedFile mramRoot("MRAM_Root", opt.mram_root_image, opt.mram_root_size);
  	MemoryMappedFile mramData("MRAM_Data", opt.mram_data_image, opt.mram_data_size);
-@@ -402,6 +406,7 @@ int sc_main(int argc, char **argv) {
+@@ -402,6 +406,7 @@
  	bus.ports[17] = new PortMapping(opt.mram_root_start_addr, opt.mram_root_end_addr, mramRoot);
  	bus.ports[18] = new PortMapping(opt.mram_data_start_addr, opt.mram_data_end_addr, mramData);
  	bus.ports[19] = new PortMapping(opt.i2c_start_addr, opt.i2c_end_addr, i2c);
@@ -229,7 +230,7 @@ index 46d6ddda..d027cb9d 100644
  	bus.mapping_complete();
  
  	// connect TLM sockets
-@@ -409,6 +414,7 @@ int sc_main(int argc, char **argv) {
+@@ -409,6 +414,7 @@
  		cores[i]->memif.isock.bind(bus.tsocks[i]);
  	}
  	dbg_if.isock.bind(bus.tsocks[NUM_CORES]);
@@ -237,7 +238,7 @@ index 46d6ddda..d027cb9d 100644
  	bus.isocks[0].bind(mem.tsock);
  	bus.isocks[1].bind(clint.tsock);
  	bus.isocks[2].bind(sys.tsock);
-@@ -429,6 +435,7 @@ int sc_main(int argc, char **argv) {
+@@ -429,6 +435,7 @@
  	bus.isocks[17].bind(mramRoot.tsock);
  	bus.isocks[18].bind(mramData.tsock);
  	bus.isocks[19].bind(i2c.tsock);

@@ -108,12 +108,24 @@ def main():
     ap.add_argument("--json", help="append the result to this JSON lines file")
     ap.add_argument("--label", default="")
     ap.add_argument("--vnc-port", type=int, default=5900)
+    ap.add_argument("--hash", action="store_true",
+                    help="only run A with -qgcrc (fixed 20 ms clock per frame), print the hash over all timedemo frames (renderer regression test)")
     args = ap.parse_args()
 
     os.makedirs(f"{ROOT}/build/data", exist_ok=True)
     os.makedirs(f"{ROOT}/build/logs", exist_ok=True)
     tag = re.sub(r"[^A-Za-z0-9_.-]", "_", args.label or f"{args.game}-{args.demo}")
     extra = args.extra_args.strip()
+
+    if args.hash:
+        lines, _, _, log = run_vp(args, f"{extra} -qgcrc -qgexit +timedemo {args.demo}".strip(), tag + "-H",
+                                  args.timeout)
+        for line in lines:
+            if line.startswith("[qgcrc]"):
+                print(line)
+                return 0
+        print(f"no [qgcrc] line, see {log}")
+        return 1
 
     # A) timedemo + power-off
     linesA, wallA, initA, logA = run_vp(args, f"{extra} -qgexit +timedemo {args.demo}".strip(), tag + "-A",

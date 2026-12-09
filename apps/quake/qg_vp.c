@@ -1,8 +1,11 @@
 /*
  * quakegeneric platform layer for bare-metal RISC-V VP++ (linux*-vp).
  *
- *  - video : 320x240 8-bit frame -> RGB565, scaled 2x to 640x480, centred on the 800x480 VNC framebuffer;
- *            by the CPU (default) or by the palette blitter of the patched VP ("-qgblit")
+ *  - video : 8-bit frame (default 320x240, "-qgres WxH" up to 800x480) -> RGB565, scaled 2x if that fits
+ *            (320x240 -> 640x480, 400x240 -> 800x480), else 1x, centred on the 800x480 VNC framebuffer;
+ *            by the CPU (default) or by the palette blitter of the patched VP ("-qgblit");
+ *            "-qgspan": textured and z spans drawn by the span unit of the patched VP (spanunit.c),
+ *            "-qgsurf": in addition the unit builds the lit surfaces of the surface cache
  *  - input : VNC keyboard (Linux key codes) and VNC pointer (absolute -> relative motion)
  *  - time  : "time" CSR; on the linux VPs this is host wall-clock time (LWRT_CLINT),
  *            so the game runs at real-time speed. Simulated time: see -qgexit.
@@ -18,14 +21,21 @@
 #include "mramfs.h"
 #include "quakedef.h"
 #include "quakegeneric.h"
+#include "spanunit.h"
 
 /* ------------------------------------------------------------------ video */
 
-#define SRC_W QUAKEGENERIC_RES_X /* 320 */
-#define SRC_H QUAKEGENERIC_RES_Y /* 240 */
-#define SCALE 2
-#define DST_X0 ((FB_WIDTH - SRC_W * SCALE) / 2)
-#define DST_Y0 ((FB_HEIGHT - SRC_H * SCALE) / 2)
+/* rendering resolution (apps/quake/engine/vid_null.c allocates the buffers) and its place on the framebuffer */
+extern int qg_res_width, qg_res_height;
+#define SRC_W qg_res_width
+#define SRC_H qg_res_height
+static int SCALE = 2, DST_X0, DST_Y0;
+
+static void video_setup(void) {
+	SCALE = (SRC_W * 2 <= FB_WIDTH && SRC_H * 2 <= FB_HEIGHT) ? 2 : 1;
+	DST_X0 = (FB_WIDTH - SRC_W * SCALE) / 2;
+	DST_Y0 = (FB_HEIGHT - SRC_H * SCALE) / 2;
+}
 
 /* palette entry duplicated into both halves: one 32-bit store writes two (identical) pixels */
 static uint32_t pal_rgb565x2[256];
@@ -55,6 +65,10 @@ uint64_t qg_blit_time_us; /* wall-clock time spent in QG_DrawFrame (time CSR) */
 
 /* periodic statistics on the UART ("-qgstats N": every N frames) */
 static int stats_interval;
+/* "-qgcrc": hash of every frame during a timedemo, printed at the end (regression test for the renderer) */
+static int frame_hash_enabled;
+static uint32_t frame_hash = 2166136261u;
+static uint32_t frame_hash_frames;
 static int exit_after_timedemo;
 static int exit_at_timedemo_start;
 static uint64_t stats_t0, stats_i0, stats_c0, stats_b0, stats_f0;
@@ -85,6 +99,10 @@ void QG_SetPalette(unsigned char palette[768]) {
 }
 
 static void blit_hw(const uint8_t *src) {
+	/* asynchronous: the previous blit reads the other page (apps/quake/engine/vid_null.c), wait for it
+	 * only now, before the next one is started */
+	while (BLIT_STATUS & 1) {
+	}
 	if (blit_palette_dirty) {
 		for (int i = 0; i < 256; i++) BLIT_PALETTE(i) = pal_rgb565x2[i] & 0xffff;
 		blit_palette_dirty = 0;
@@ -97,23 +115,42 @@ static void blit_hw(const uint8_t *src) {
 	BLIT_DST_STRIDE = FB_WIDTH * 2;
 	BLIT_SCALE = SCALE;
 	BLIT_CTRL = 1;
-	/* synchronous: Quake renders the next frame into the same buffer */
-	while (BLIT_STATUS & 1) {
+}
+
+static void hash_frame(const void *pixels) {
+	/* the first frames still show the console (with the build time "Exe: ..."), skip them */
+	static int skip = 30;
+	if (skip > 0) {
+		skip--;
+		return;
 	}
+	const uint32_t *w = pixels;
+	uint32_t h = frame_hash;
+	for (int i = 0; i < SRC_W * SRC_H / 4; i++) h = (h ^ w[i]) * 16777619u;
+	frame_hash = h;
+	frame_hash_frames++;
 }
 
 void QG_DrawFrame(void *pixels) {
 	uint64_t t0 = time_us();
 	const uint8_t *src = pixels;
+	if (frame_hash_enabled && cls.timedemo) hash_frame(pixels);
 	if (use_blitter) blit_hw(src);
-	else for (int y = 0; y < SRC_H; y++) {
-		volatile uint32_t *row0 = (volatile uint32_t *)(FB_BASE + ((DST_Y0 + y * SCALE) * FB_WIDTH + DST_X0) * 2);
+	else if (SCALE == 2) for (int y = 0; y < SRC_H; y++) {
+		volatile uint32_t *row0 = (volatile uint32_t *)(FB_BASE + ((DST_Y0 + y * 2) * FB_WIDTH + DST_X0) * 2);
 		volatile uint32_t *row1 = row0 + FB_WIDTH / 2;
 		for (int x = 0; x < SRC_W; x++) {
 			uint32_t v = pal_rgb565x2[src[x]];
 			row0[x] = v;
 			row1[x] = v;
 		}
+		src += SRC_W;
+	}
+	else for (int y = 0; y < SRC_H; y++) {
+		/* 1x: two pixels per 32-bit store */
+		volatile uint32_t *row = (volatile uint32_t *)(FB_BASE + ((DST_Y0 + y) * FB_WIDTH + DST_X0) * 2);
+		for (int x = 0; x < SRC_W / 2; x++)
+			row[x] = (pal_rgb565x2[src[2 * x]] & 0xffff) | (pal_rgb565x2[src[2 * x + 1]] << 16);
 		src += SRC_W;
 	}
 	qg_blit_time_us += time_us() - t0;
@@ -136,6 +173,8 @@ void QG_DrawFrame(void *pixels) {
 			exit(0);
 		}
 	} else if (timedemo_seen && exit_after_timedemo) {
+		if (frame_hash_enabled)
+			printf("[qgcrc] frames=%lu hash=%08lx\n", (unsigned long)frame_hash_frames, (unsigned long)frame_hash);
 		printf("[qgexit] instret=%llu cycles=%llu\n", (unsigned long long)read_instret(),
 		       (unsigned long long)read_cycle());
 		exit(0);
@@ -316,6 +355,31 @@ int main(void) {
 	exit_after_timedemo = COM_CheckParm("-qgexit") != 0;
 	exit_at_timedemo_start = COM_CheckParm("-qgexitstart") != 0;
 	use_blitter = COM_CheckParm("-qgblit") != 0;
+	extern int qg_vid_pages;
+	qg_vid_pages = use_blitter ? 2 : 1; /* the blitter copies one page while Quake draws the other */
+	i = COM_CheckParm("-qgres");
+	if (i && i + 1 < com_argc) {
+		int w = 0, h = 0;
+		if (sscanf(com_argv[i + 1], "%dx%d", &w, &h) == 2 && w >= 320 && h >= 200 && w <= FB_WIDTH &&
+		    h <= FB_HEIGHT && w % 8 == 0) {
+			qg_res_width = w;
+			qg_res_height = h;
+		} else {
+			printf("-qgres %s ignored: need WxH with 320 <= W <= %d (multiple of 8), 200 <= H <= %d\n",
+			       com_argv[i + 1], FB_WIDTH, FB_HEIGHT);
+		}
+	}
+	video_setup();
+	if (COM_CheckParm("-qgspan") || COM_CheckParm("-qgsurf")) {
+		qg_span_unit = 1;
+		qg_surf_unit = COM_CheckParm("-qgsurf") != 0;
+		D_SpanUnitInit();
+	}
+	printf("video: %dx%d, scale %d\n", SRC_W, SRC_H, SCALE);
+	frame_hash_enabled = COM_CheckParm("-qgcrc") != 0;
+	extern int qg_fixed_clock;
+	extern double qg_fixed_time;
+	qg_fixed_clock = frame_hash_enabled;
 	printf("blit: %s\n", use_blitter ? "palette blitter (DMA)" : "CPU");
 
 	uint64_t t0 = time_us();
@@ -328,6 +392,7 @@ int main(void) {
 
 	double oldtime = Sys_FloatTime() - 0.1;
 	for (;;) {
+		if (qg_fixed_clock) qg_fixed_time += 0.02; /* -qgcrc: 50 Hz simulated frames */
 		double newtime = Sys_FloatTime();
 		QG_Tick(newtime - oldtime);
 		oldtime = newtime;
